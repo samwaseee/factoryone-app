@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'app_routes.dart';
 import 'core/constants/role_modules.dart';
 import 'features/auth/bindings/auth_binding.dart';
+import 'features/auth/bindings/splash_binding.dart';
 import 'features/auth/views/login_view.dart';
 import 'features/auth/views/splash_view.dart';
 import 'features/availability/bindings/availability_binding.dart';
@@ -18,6 +19,8 @@ import 'features/dashboard/views/coming_soon_view.dart';
 import 'features/dashboard/views/dashboard_view.dart';
 import 'features/orders/bindings/order_binding.dart';
 import 'features/orders/views/order_list_view.dart';
+import 'features/products/bindings/product_binding.dart';
+import 'features/products/views/product_list_view.dart';
 import 'features/stock/bindings/stock_binding.dart';
 import 'features/stock/views/stock_movements_view.dart';
 import 'features/stock/views/stock_view.dart';
@@ -27,7 +30,7 @@ abstract final class AppPages {
     GetPage<void>(
       name: AppRoutes.splash,
       page: () => const SplashView(),
-      binding: AuthBinding(),
+      binding: SplashBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.login,
@@ -44,6 +47,7 @@ abstract final class AppPages {
         OrderBinding(),
         CollectionBinding(),
         AvailabilityBinding(),
+        ProductBinding(),
       ],
     ),
     GetPage<void>(
@@ -78,10 +82,8 @@ abstract final class AppPages {
     ),
     GetPage<void>(
       name: AppRoutes.products,
-      page: () => ComingSoonView(
-        module: ModuleItem.findByKey('products'),
-        onBack: () => Get.back(),
-      ),
+      page: () => const ProductListView(),
+      binding: ProductBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.comingSoon,

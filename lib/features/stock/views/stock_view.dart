@@ -2,14 +2,39 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/app_roles.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../controllers/stock_controller.dart';
 import '../models/stock_item.dart';
 import '../models/warehouse.dart';
+import 'receive_stock_sheet.dart';
 import 'stock_movements_view.dart';
 
 class StockView extends GetView<StockController> {
   const StockView({super.key});
+
+  bool _canReceiveStock() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role == AppRole.warehouse_officer || role == AppRole.admin;
+  }
+
+  void _openReceiveStockSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => ReceiveStockSheet(
+        warehouses: controller.warehouses,
+        onSuccess: () {
+          controller.refreshList();
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +251,13 @@ class StockView extends GetView<StockController> {
           ),
         ],
       ),
+      floatingActionButton: _canReceiveStock()
+          ? FloatingActionButton.extended(
+              onPressed: () => _openReceiveStockSheet(context),
+              icon: const Icon(Icons.add_box_outlined),
+              label: const Text('Receive Stock'),
+            )
+          : null,
     );
   }
 }

@@ -58,7 +58,7 @@ class ModuleItem {
       key: 'products',
       title: 'Products',
       icon: Icons.category_rounded,
-      isBuilt: false,
+      isBuilt: true,
       description: 'Product catalog, pricing, and reorder levels',
     ),
   ];

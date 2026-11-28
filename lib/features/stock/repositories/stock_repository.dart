@@ -139,4 +139,36 @@ class StockRepository {
       throw ApiException.fromDioException(e);
     }
   }
+
+  Future<Map<String, dynamic>> receiveStockRaw({
+    required int warehouseId,
+    required int productId,
+    required String quantity,
+    String? note,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'warehouse_id': warehouseId,
+        'product_id': productId,
+        'quantity': quantity.trim(),
+      };
+      if (note != null && note.trim().isNotEmpty) {
+        payload['note'] = note.trim();
+      }
+
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/stock/in',
+        data: payload,
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return data;
+      }
+      return {};
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
 }

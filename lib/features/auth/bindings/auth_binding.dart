@@ -2,7 +2,6 @@ import 'package:get/get.dart';
 
 import '../../../core/utils/secure_token_storage.dart';
 import '../controllers/auth_controller.dart';
-import '../controllers/splash_controller.dart';
 import '../repositories/auth_repository.dart';
 
 class AuthBinding extends Bindings {
@@ -15,12 +14,6 @@ class AuthBinding extends Bindings {
     Get.put<AuthController>(
       AuthController(repository: Get.find<AuthRepository>()),
       permanent: true,
-    );
-    Get.lazyPut<SplashController>(
-      () => SplashController(
-        Get.find<SecureTokenStorage>(),
-        Get.find<AuthController>(),
-      ),
     );
   }
 }
