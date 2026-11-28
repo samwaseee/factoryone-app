@@ -66,12 +66,10 @@ class _StockMovementsViewState extends State<StockMovementsView> {
           emptyMessage: 'No stock movements were found for this item/warehouse.',
           emptyIcon: Icons.history_toggle_off_rounded,
           itemBuilder: (context, movement, index) {
-            final isIncrease = movement.movementType.contains('in') ||
-                movement.movementType.contains('receive') ||
-                movement.movementType.contains('opening');
+            final isIncrease = !movement.quantityChange.trim().startsWith('-');
 
-            final changeColor = isIncrease ? Colors.blue.shade700 : Colors.red.shade700;
-            final changeSign = isIncrease ? '+' : '';
+            final changeColor = isIncrease ? Colors.green.shade700 : Colors.red.shade700;
+            final changeSign = isIncrease && !movement.quantityChange.startsWith('+') ? '+' : '';
 
             return AppCard(
               child: Column(

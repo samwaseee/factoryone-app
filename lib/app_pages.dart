@@ -1,13 +1,23 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'app_routes.dart';
+import 'core/constants/role_modules.dart';
 import 'features/auth/bindings/auth_binding.dart';
 import 'features/auth/views/login_view.dart';
 import 'features/auth/views/splash_view.dart';
+import 'features/availability/bindings/availability_binding.dart';
+import 'features/availability/views/availability_view.dart';
+import 'features/collections/bindings/collection_binding.dart';
+import 'features/collections/views/collections_view.dart';
 import 'features/customers/bindings/customer_binding.dart';
 import 'features/customers/views/customer_list_view.dart';
 import 'features/dashboard/bindings/dashboard_binding.dart';
+import 'features/dashboard/views/coming_soon_view.dart';
 import 'features/dashboard/views/dashboard_view.dart';
+import 'features/orders/bindings/order_binding.dart';
+import 'features/orders/views/order_list_view.dart';
 import 'features/stock/bindings/stock_binding.dart';
 import 'features/stock/views/stock_movements_view.dart';
 import 'features/stock/views/stock_view.dart';
@@ -31,6 +41,9 @@ abstract final class AppPages {
         DashboardBinding(),
         CustomerBinding(),
         StockBinding(),
+        OrderBinding(),
+        CollectionBinding(),
+        AvailabilityBinding(),
       ],
     ),
     GetPage<void>(
@@ -47,6 +60,36 @@ abstract final class AppPages {
       name: AppRoutes.stockMovements,
       page: () => const StockMovementsView(),
       binding: StockBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.orders,
+      page: () => const OrderListView(),
+      binding: OrderBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.collections,
+      page: () => const CollectionsView(),
+      binding: CollectionBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.availability,
+      page: () => const AvailabilityView(),
+      binding: AvailabilityBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.products,
+      page: () => ComingSoonView(
+        module: ModuleItem.findByKey('products'),
+        onBack: () => Get.back(),
+      ),
+    ),
+    GetPage<void>(
+      name: AppRoutes.comingSoon,
+      page: () {
+        final module = Get.arguments as ModuleItem? ??
+            const ModuleItem(key: 'products', title: 'Products', icon: Icons.category_rounded);
+        return ComingSoonView(module: module, onBack: () => Get.back());
+      },
     ),
   ];
 }

@@ -91,6 +91,8 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
           );
         }
 
+        final ledgerList = controller.ledgerItems;
+
         return RefreshIndicator(
           onRefresh: controller.refreshDetails,
           child: SingleChildScrollView(
@@ -219,6 +221,111 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                   icon: Icons.account_balance_wallet_outlined,
                   isFullWidth: true,
                 ),
+
+                const SizedBox(height: 28),
+
+                // Customer Ledger Section
+                Text(
+                  'Customer Ledger History',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (controller.isLedgerLoading.value)
+                  const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+                else if (controller.ledgerError.value != null)
+                  ErrorState(
+                    message: controller.ledgerError.value!,
+                    onRetry: () => controller.fetchLedger(widget.customerId),
+                  )
+                else if (ledgerList.isEmpty)
+                  const EmptyState(
+                    title: 'No Ledger Records',
+                    message: 'There are no ledger transactions recorded for this customer.',
+                    icon: Icons.receipt_long_outlined,
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: ledgerList.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final item = ledgerList[index];
+                      final isPayment = item.eventType.toLowerCase() == 'payment';
+
+                      return AppCard(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                StatusChip(
+                                  status: isPayment ? 'paid' : 'draft',
+                                  label: item.eventType.toUpperCase(),
+                                ),
+                                Text(
+                                  _formatDate(item.occurredAt),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.outline,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            if (item.reference != null && item.reference!.isNotEmpty)
+                              Text(
+                                'Ref: ${item.reference}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            const SizedBox(height: 8),
+                            const Divider(height: 1),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Amount',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                    ),
+                                    MoneyText(
+                                      amount: item.amount,
+                                      color: isPayment ? Colors.green.shade800 : theme.colorScheme.onSurface,
+                                    ),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      'Running Balance',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                    ),
+                                    MoneyText(
+                                      amount: item.balance,
+                                      color: Colors.deepOrange,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
@@ -297,5 +404,15 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
         ],
       ),
     );
+  }
+
+  String _formatDate(String isoString) {
+    if (isoString.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(isoString).toLocal();
+      return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    } catch (_) {
+      return isoString;
+    }
   }
 }

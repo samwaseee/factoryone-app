@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../models/stock_movement.dart';
 import '../repositories/stock_repository.dart';
 
@@ -37,12 +38,9 @@ class StockMovementsController extends GetxController {
   }
 
   Future<void> fetchMovements({bool refresh = false}) async {
-    if (refresh) {
-      _page = 1;
-      hasMore.value = true;
-    }
+    final targetPage = refresh ? 1 : _page + 1;
 
-    if (_page == 1) {
+    if (targetPage == 1) {
       isLoading.value = true;
     } else {
       isMoreLoading.value = true;
@@ -53,19 +51,21 @@ class StockMovementsController extends GetxController {
       final res = await _repository.getStockMovements(
         warehouseId: filterWarehouseId,
         productId: filterProductId,
-        page: _page,
+        page: targetPage,
         limit: _limit,
       );
 
-      if (_page == 1) {
+      if (targetPage == 1) {
         movements.value = res.items;
       } else {
         movements.addAll(res.items);
       }
 
+      _page = targetPage;
       hasMore.value = movements.length < res.total;
     } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      final apiEx = ApiException.fromDioException(e);
+      errorMessage.value = apiEx.message;
     } finally {
       isLoading.value = false;
       isMoreLoading.value = false;
@@ -74,8 +74,7 @@ class StockMovementsController extends GetxController {
 
   void loadNextPage() {
     if (!isLoading.value && !isMoreLoading.value && hasMore.value) {
-      _page++;
-      fetchMovements();
+      fetchMovements(refresh: false);
     }
   }
 

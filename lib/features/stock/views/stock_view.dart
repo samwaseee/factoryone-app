@@ -8,12 +8,11 @@ import '../models/stock_item.dart';
 import '../models/warehouse.dart';
 import 'stock_movements_view.dart';
 
-class StockView extends StatelessWidget {
+class StockView extends GetView<StockController> {
   const StockView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(StockController());
     final theme = Theme.of(context);
 
     return Scaffold(

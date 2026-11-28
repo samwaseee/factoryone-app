@@ -1,0 +1,194 @@
+// ignore_for_file: use_null_aware_elements
+import 'package:dio/dio.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
+import '../../availability/models/stock_availability.dart';
+import '../models/payment.dart';
+import '../models/sales_order.dart';
+
+class OrderRepository {
+  OrderRepository({ApiClient? apiClient})
+      : _apiClient = apiClient ?? ApiClient.instance;
+
+  final ApiClient _apiClient;
+
+  Future<SalesOrderPaginatedResponse> getOrders({
+    String? status,
+    int? customerId,
+    bool? mine,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final query = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+        if (status != null && status != 'all') 'status': status,
+        if (customerId != null) 'customer_id': customerId,
+        if (mine == true) 'mine': true,
+      };
+
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        '/sales-orders',
+        queryParameters: query,
+      );
+
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        final rawItems = data['items'] as List? ?? [];
+        final items = rawItems
+            .whereType<Map<String, dynamic>>()
+            .map((e) => SalesOrder.fromJson(e))
+            .toList();
+        return SalesOrderPaginatedResponse(
+          items: items,
+          page: (data['page'] as num? ?? page).toInt(),
+          limit: (data['limit'] as num? ?? limit).toInt(),
+          total: (data['total'] as num? ?? items.length).toInt(),
+        );
+      }
+      throw const ApiException(message: 'Invalid response for sales orders');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<SalesOrder> getOrderDetails(int id) async {
+    try {
+      final response = await _apiClient.dio.get<Map<String, dynamic>>('/sales-orders/$id');
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return SalesOrder.fromJson(data);
+      }
+      throw const ApiException(message: 'Sales order details not found');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<SalesOrder> createOrder({
+    required int customerId,
+    required int warehouseId,
+    required List<Map<String, dynamic>> items,
+    String? note,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/sales-orders',
+        data: {
+          'customer_id': customerId,
+          'warehouse_id': warehouseId,
+          'items': items,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return SalesOrder.fromJson(data);
+      }
+      throw const ApiException(message: 'Failed to parse created sales order');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<SalesOrder> confirmOrder(int id) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/sales-orders/$id/confirm',
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return SalesOrder.fromJson(data);
+      }
+      throw const ApiException(message: 'Failed to parse confirmed sales order');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<SalesOrder> cancelOrder(int id) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/sales-orders/$id/cancel',
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return SalesOrder.fromJson(data);
+      }
+      throw const ApiException(message: 'Failed to parse cancelled sales order');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<Payment> recordPayment(
+    int orderId, {
+    required String amount,
+    required String method,
+    String? reference,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/sales-orders/$orderId/payments',
+        data: {
+          'amount': amount.trim(),
+          'method': method,
+          if (reference != null && reference.trim().isNotEmpty)
+            'reference': reference.trim(),
+        },
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return Payment.fromJson(data);
+      }
+      throw const ApiException(message: 'Failed to parse payment response');
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<List<StockAvailability>> getAvailability({
+    int? warehouseId,
+    int? productId,
+    String? search,
+  }) async {
+    try {
+      final query = <String, dynamic>{
+        if (warehouseId != null) 'warehouse_id': warehouseId,
+        if (productId != null) 'product_id': productId,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      };
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        '/stock/availability',
+        queryParameters: query,
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        final rawItems = data['items'] as List? ?? [];
+        return rawItems
+            .whereType<Map<String, dynamic>>()
+            .map((e) => StockAvailability.fromJson(e))
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+}

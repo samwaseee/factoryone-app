@@ -10,7 +10,7 @@ import '../models/customer.dart';
 import 'customer_detail_view.dart';
 import 'customer_form_view.dart';
 
-class CustomerListView extends StatelessWidget {
+class CustomerListView extends GetView<CustomerListController> {
   const CustomerListView({super.key});
 
   bool _canManageCustomers() {
@@ -23,7 +23,6 @@ class CustomerListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(CustomerListController());
     final theme = Theme.of(context);
 
     return Scaffold(

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../models/customer.dart';
 import '../repositories/customer_repository.dart';
 
@@ -22,16 +23,13 @@ class CustomerListController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchCustomers();
+    fetchCustomers(refresh: true);
   }
 
   Future<void> fetchCustomers({bool refresh = false}) async {
-    if (refresh) {
-      _page = 1;
-      hasMore.value = true;
-    }
+    final targetPage = refresh ? 1 : _page + 1;
 
-    if (_page == 1) {
+    if (targetPage == 1) {
       isLoading.value = true;
     } else {
       isMoreLoading.value = true;
@@ -40,20 +38,22 @@ class CustomerListController extends GetxController {
 
     try {
       final res = await _repository.getCustomers(
-        page: _page,
+        page: targetPage,
         limit: _limit,
         search: searchQuery.value,
       );
 
-      if (_page == 1) {
+      if (targetPage == 1) {
         customers.value = res.items;
       } else {
         customers.addAll(res.items);
       }
 
+      _page = targetPage;
       hasMore.value = customers.length < res.total;
     } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      final apiEx = ApiException.fromDioException(e);
+      errorMessage.value = apiEx.message;
     } finally {
       isLoading.value = false;
       isMoreLoading.value = false;
@@ -62,8 +62,7 @@ class CustomerListController extends GetxController {
 
   void loadNextPage() {
     if (!isLoading.value && !isMoreLoading.value && hasMore.value) {
-      _page++;
-      fetchCustomers();
+      fetchCustomers(refresh: false);
     }
   }
 

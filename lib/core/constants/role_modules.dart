@@ -30,15 +30,22 @@ class ModuleItem {
       key: 'orders',
       title: 'Sales Orders',
       icon: Icons.shopping_bag_rounded,
-      isBuilt: false,
+      isBuilt: true,
       description: 'Create, confirm & track sales orders',
     ),
     ModuleItem(
       key: 'collections',
       title: 'Collections',
       icon: Icons.payments_rounded,
-      isBuilt: false,
+      isBuilt: true,
       description: 'Record customer payments and view ledger history',
+    ),
+    ModuleItem(
+      key: 'availability',
+      title: 'Stock Availability',
+      icon: Icons.fact_check_rounded,
+      isBuilt: true,
+      description: 'Check real-time stock availability across warehouses',
     ),
     ModuleItem(
       key: 'stock',
@@ -74,6 +81,7 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('customers'),
     ModuleItem.findByKey('orders'),
     ModuleItem.findByKey('collections'),
+    ModuleItem.findByKey('availability'),
   ],
   AppRole.warehouse_officer: [
     ModuleItem.findByKey('stock'),
@@ -93,13 +101,7 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('stock'),
     ModuleItem.findByKey('products'),
   ],
-  AppRole.employee: [
-    ModuleItem.findByKey('stock'),
-  ],
-  AppRole.hr_officer: [
-    ModuleItem.findByKey('stock'),
-  ],
-  AppRole.transporter: [
-    ModuleItem.findByKey('stock'),
-  ],
+  AppRole.employee: [],
+  AppRole.hr_officer: [],
+  AppRole.transporter: [],
 };

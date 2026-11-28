@@ -5,4 +5,9 @@ abstract final class AppRoutes {
   static const customers = '/customers';
   static const stock = '/stock';
   static const stockMovements = '/stock-movements';
+  static const orders = '/orders';
+  static const collections = '/collections';
+  static const availability = '/availability';
+  static const products = '/products';
+  static const comingSoon = '/coming-soon';
 }

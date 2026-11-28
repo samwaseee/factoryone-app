@@ -4,26 +4,11 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_roles.dart';
 import '../../../core/constants/role_modules.dart';
-import '../../customers/views/customer_list_view.dart';
-import '../../stock/views/stock_view.dart';
+import '../../../core/widgets/widgets.dart';
 import '../controllers/dashboard_controller.dart';
-import 'coming_soon_view.dart';
 
 class DashboardView extends GetView<DashboardController> {
   const DashboardView({super.key});
-
-  Widget _buildActiveContent(ModuleItem activeModule) {
-    if (activeModule.key == 'customers' && activeModule.isBuilt) {
-      return const CustomerListView();
-    }
-    if (activeModule.key == 'stock' && activeModule.isBuilt) {
-      return const StockView();
-    }
-    return ComingSoonView(
-      module: activeModule,
-      onBack: controller.backToHomeGrid,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +18,6 @@ class DashboardView extends GetView<DashboardController> {
       final user = controller.currentUser;
       final role = controller.currentRole;
       final modules = controller.accessibleModules;
-      final activeModule = controller.activeModule.value;
-      final selectedIndex = controller.selectedIndex.value;
-
-      final navModules = modules.take(3).toList();
 
       return Scaffold(
         appBar: AppBar(
@@ -85,130 +66,111 @@ class DashboardView extends GetView<DashboardController> {
             ),
           ],
         ),
-        body: activeModule != null
-            ? _buildActiveContent(activeModule)
-            : _buildHomeGrid(context, user, role, modules),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: controller.selectTab,
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view_rounded),
-              label: 'Home',
-            ),
-            ...navModules.map((m) {
-              return NavigationDestination(
-                icon: Icon(m.icon),
-                label: m.title,
-              );
-            }),
-          ],
-        ),
-      );
-    });
-  }
-
-  Widget _buildHomeGrid(
-    BuildContext context,
-    dynamic user,
-    AppRole role,
-    List<ModuleItem> modules,
-  ) {
-    final theme = Theme.of(context);
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Welcome Card
-          Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerHigh,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: role.color,
-                    child: Text(
-                      (user?.name.isNotEmpty == true)
-                          ? user.name[0].toUpperCase()
-                          : role.displayName[0].toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Welcome, ${user?.name ?? 'User'}',
-                          style: theme.textTheme.titleMedium?.copyWith(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Welcome Card
+              Card(
+                elevation: 0,
+                color: theme.colorScheme.surfaceContainerHigh,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: role.color,
+                        child: Text(
+                          (user != null && user.name.isNotEmpty)
+                              ? user.name[0].toUpperCase()
+                              : role.displayName[0].toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Role: ${role.displayName} • ${modules.length} modules available',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Welcome, ${user?.name ?? 'User'}',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Role: ${role.displayName} • ${modules.length} modules available',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Modules',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
                 ),
               ),
-              Text(
-                '${modules.length} Assigned',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.primary,
+              const SizedBox(height: 24),
+              if (modules.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 32),
+                  child: EmptyState(
+                    title: 'No Modules Assigned',
+                    message: 'No modules are assigned to your role',
+                    icon: Icons.block_rounded,
+                  ),
+                )
+              else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Modules',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      '${modules.length} Assigned',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 12),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: modules.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final module = modules[index];
+                    return _buildModuleCard(context, module);
+                  },
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: modules.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.1,
-            ),
-            itemBuilder: (context, index) {
-              final module = modules[index];
-              return _buildModuleCard(context, module);
-            },
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 
   Widget _buildModuleCard(BuildContext context, ModuleItem module) {

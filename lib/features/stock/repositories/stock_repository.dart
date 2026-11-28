@@ -2,6 +2,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../models/stock_item.dart';
 import '../models/stock_movement.dart';
 import '../models/warehouse.dart';
@@ -25,8 +26,9 @@ class StockRepository {
       }
       return [];
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load warehouses';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -63,10 +65,11 @@ class StockRepository {
           total: (data['total'] as num? ?? items.length).toInt(),
         );
       }
-      throw Exception('Invalid data structure for stock');
+      throw const ApiException(message: 'Invalid data structure for stock');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load stock balances';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -103,10 +106,11 @@ class StockRepository {
           total: (data['total'] as num? ?? items.length).toInt(),
         );
       }
-      throw Exception('Invalid data structure for stock movements');
+      throw const ApiException(message: 'Invalid data structure for stock movements');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load stock movements';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -127,8 +131,9 @@ class StockRepository {
         },
       );
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to receive stock';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 }

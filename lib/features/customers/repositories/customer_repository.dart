@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../models/customer.dart';
 
 class CustomerRepository {
@@ -40,10 +41,11 @@ class CustomerRepository {
           total: (data['total'] as num? ?? items.length).toInt(),
         );
       }
-      throw Exception('Invalid data structure for customers');
+      throw const ApiException(message: 'Invalid data structure for customers');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load customers';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -54,10 +56,11 @@ class CustomerRepository {
       if (data is Map<String, dynamic>) {
         return Customer.fromJson(data);
       }
-      throw Exception('Customer details not found');
+      throw const ApiException(message: 'Customer details not found');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load customer details';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -82,10 +85,11 @@ class CustomerRepository {
       if (data is Map<String, dynamic>) {
         return Customer.fromJson(data);
       }
-      throw Exception('Failed to parse created customer');
+      throw const ApiException(message: 'Failed to parse created customer');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to create customer';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -99,10 +103,11 @@ class CustomerRepository {
       if (data is Map<String, dynamic>) {
         return Customer.fromJson(data);
       }
-      throw Exception('Failed to parse updated customer');
+      throw const ApiException(message: 'Failed to parse updated customer');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to update customer';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 }

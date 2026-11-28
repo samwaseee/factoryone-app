@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../models/stock_item.dart';
 import '../models/warehouse.dart';
 import '../repositories/stock_repository.dart';
@@ -40,19 +41,16 @@ class StockController extends GetxController {
       final list = await _repository.getWarehouses();
       warehouses.value = list;
     } catch (_) {
-      // Ignore warehouse fetch error; stock list can still function
+      // Ignore
     } finally {
       isWarehousesLoading.value = false;
     }
   }
 
   Future<void> fetchStock({bool refresh = false}) async {
-    if (refresh) {
-      _page = 1;
-      hasMore.value = true;
-    }
+    final targetPage = refresh ? 1 : _page + 1;
 
-    if (_page == 1) {
+    if (targetPage == 1) {
       isLoading.value = true;
     } else {
       isMoreLoading.value = true;
@@ -62,19 +60,21 @@ class StockController extends GetxController {
     try {
       final res = await _repository.getStock(
         warehouseId: selectedWarehouse.value?.id,
-        page: _page,
+        page: targetPage,
         limit: _limit,
       );
 
-      if (_page == 1) {
+      if (targetPage == 1) {
         stockItems.value = res.items;
       } else {
         stockItems.addAll(res.items);
       }
 
+      _page = targetPage;
       hasMore.value = stockItems.length < res.total;
     } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      final apiEx = ApiException.fromDioException(e);
+      errorMessage.value = apiEx.message;
     } finally {
       isLoading.value = false;
       isMoreLoading.value = false;
@@ -90,8 +90,7 @@ class StockController extends GetxController {
 
   void loadNextPage() {
     if (!isLoading.value && !isMoreLoading.value && hasMore.value) {
-      _page++;
-      fetchStock();
+      fetchStock(refresh: false);
     }
   }
 

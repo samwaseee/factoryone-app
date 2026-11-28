@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/utils/secure_token_storage.dart';
 import '../models/user.dart';
 
@@ -26,7 +27,7 @@ class AuthRepository {
 
       final data = response.data;
       if (data == null) {
-        throw Exception('Empty response received from server');
+        throw const ApiException(message: 'Empty response received from server');
       }
 
       final token = (data['token'] ?? data['accessToken'] ?? data['data']?['token'])?.toString();
@@ -38,10 +39,11 @@ class AuthRepository {
       if (userData is Map<String, dynamic>) {
         return User.fromJson(userData);
       }
-      throw Exception('User data missing in login response');
+      throw const ApiException(message: 'User data missing in login response');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Login failed';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -50,16 +52,17 @@ class AuthRepository {
       final response = await _apiClient.dio.get<Map<String, dynamic>>('/auth/me');
       final data = response.data;
       if (data == null) {
-        throw Exception('Empty user data payload');
+        throw const ApiException(message: 'Empty user data payload');
       }
       final userData = data['user'] ?? data['data'] ?? data;
       if (userData is Map<String, dynamic>) {
         return User.fromJson(userData);
       }
-      throw Exception('Invalid user payload');
+      throw const ApiException(message: 'Invalid user payload');
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to fetch user details';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
@@ -78,8 +81,9 @@ class AuthRepository {
           .map((json) => DemoAccount.fromJson(json))
           .toList();
     } on DioException catch (e) {
-      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load demo accounts';
-      throw Exception(msg);
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
     }
   }
 
