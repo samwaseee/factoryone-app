@@ -71,7 +71,7 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
         widget.onSuccess?.call(payment);
         Get.snackbar(
           'Payment Recorded',
-          'Successfully received ৳ ${payment.amount}. New Outstanding: ৳ ${payment.toJson()['outstanding_amount'] ?? '0.00'}',
+          'Successfully received ৳ ${payment.amount}. New Outstanding: ৳ ${payment.outstandingAmount ?? '0.00'}',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.green.shade800,
           colorText: Colors.white,

@@ -1,4 +1,3 @@
-// ignore_for_file: use_null_aware_elements
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
@@ -24,11 +23,11 @@ class CollectionRepository {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
-        if (customerId != null) 'customer_id': customerId,
-        if (orderId != null) 'order_id': orderId,
-        if (from != null && from.trim().isNotEmpty) 'from': from.trim(),
-        if (to != null && to.trim().isNotEmpty) 'to': to.trim(),
       };
+      if (customerId != null) query['customer_id'] = customerId;
+      if (orderId != null) query['order_id'] = orderId;
+      if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
+      if (to != null && to.trim().isNotEmpty) query['to'] = to.trim();
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/payments',

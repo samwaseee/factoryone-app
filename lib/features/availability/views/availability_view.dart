@@ -133,7 +133,6 @@ class AvailabilityView extends GetView<AvailabilityController> {
                                       const SizedBox(width: 8),
                                       StatusChip(
                                         status: item.availabilityStatus,
-                                        label: _formatStatusLabel(item.availabilityStatus),
                                       ),
                                     ],
                                   ),
@@ -219,20 +218,6 @@ class AvailabilityView extends GetView<AvailabilityController> {
       case 'outofstock':
       default:
         return Colors.red.shade700;
-    }
-  }
-
-  String _formatStatusLabel(String status) {
-    switch (status.trim().toLowerCase()) {
-      case 'in_stock':
-      case 'instock':
-        return 'In Stock';
-      case 'low':
-        return 'Low Stock';
-      case 'out_of_stock':
-      case 'outofstock':
-      default:
-        return 'Out of Stock';
     }
   }
 }

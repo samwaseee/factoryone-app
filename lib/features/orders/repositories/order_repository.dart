@@ -1,4 +1,3 @@
-// ignore_for_file: use_null_aware_elements
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
@@ -24,10 +23,10 @@ class OrderRepository {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
-        if (status != null && status != 'all') 'status': status,
-        if (customerId != null) 'customer_id': customerId,
-        if (mine == true) 'mine': true,
       };
+      if (status != null && status != 'all') query['status'] = status;
+      if (customerId != null) query['customer_id'] = customerId;
+      if (mine == true) query['mine'] = true;
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/sales-orders',
@@ -78,14 +77,18 @@ class OrderRepository {
     String? note,
   }) async {
     try {
+      final payload = <String, dynamic>{
+        'customer_id': customerId,
+        'warehouse_id': warehouseId,
+        'items': items,
+      };
+      if (note != null && note.trim().isNotEmpty) {
+        payload['note'] = note.trim();
+      }
+
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
         '/sales-orders',
-        data: {
-          'customer_id': customerId,
-          'warehouse_id': warehouseId,
-          'items': items,
-          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-        },
+        data: payload,
       );
       final data = response.data?['data'];
       if (data is Map<String, dynamic>) {
@@ -140,14 +143,17 @@ class OrderRepository {
     String? reference,
   }) async {
     try {
+      final payload = <String, dynamic>{
+        'amount': amount.trim(),
+        'method': method,
+      };
+      if (reference != null && reference.trim().isNotEmpty) {
+        payload['reference'] = reference.trim();
+      }
+
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
         '/sales-orders/$orderId/payments',
-        data: {
-          'amount': amount.trim(),
-          'method': method,
-          if (reference != null && reference.trim().isNotEmpty)
-            'reference': reference.trim(),
-        },
+        data: payload,
       );
       final data = response.data?['data'];
       if (data is Map<String, dynamic>) {
@@ -167,11 +173,11 @@ class OrderRepository {
     String? search,
   }) async {
     try {
-      final query = <String, dynamic>{
-        if (warehouseId != null) 'warehouse_id': warehouseId,
-        if (productId != null) 'product_id': productId,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-      };
+      final query = <String, dynamic>{};
+      if (warehouseId != null) query['warehouse_id'] = warehouseId;
+      if (productId != null) query['product_id'] = productId;
+      if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
+
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/stock/availability',
         queryParameters: query,

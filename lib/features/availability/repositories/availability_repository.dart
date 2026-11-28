@@ -1,4 +1,3 @@
-// ignore_for_file: use_null_aware_elements
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
@@ -22,10 +21,10 @@ class AvailabilityRepository {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
-        if (warehouseId != null) 'warehouse_id': warehouseId,
-        if (productId != null) 'product_id': productId,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       };
+      if (warehouseId != null) query['warehouse_id'] = warehouseId;
+      if (productId != null) query['product_id'] = productId;
+      if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/stock/availability',

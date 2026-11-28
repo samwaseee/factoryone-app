@@ -25,8 +25,15 @@ class ApiClient {
         },
         onError: (error, handler) async {
           if (error.response?.statusCode == 401) {
-            await _tokenStorage.clearToken();
-            Get.offAllNamed<void>(AppRoutes.login);
+            final path = error.requestOptions.path;
+            final isLoginRequest = path.contains('/auth/login');
+
+            if (!isLoginRequest) {
+              await _tokenStorage.clearToken();
+              if (Get.currentRoute != AppRoutes.login) {
+                Get.offAllNamed<void>(AppRoutes.login);
+              }
+            }
           }
           handler.next(error);
         },

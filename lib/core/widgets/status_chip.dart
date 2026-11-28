@@ -24,17 +24,22 @@ class StatusChip extends StatelessWidget {
       case 'active':
       case 'approved':
       case 'paid':
+      case 'in_stock':
+      case 'instock':
         bgColor = Colors.green.withValues(alpha: 0.15);
         fgColor = Colors.green.shade800;
         break;
       case 'draft':
       case 'pending':
+      case 'low':
         bgColor = Colors.amber.withValues(alpha: 0.2);
         fgColor = Colors.amber.shade900;
         break;
       case 'cancelled':
       case 'rejected':
       case 'inactive':
+      case 'out_of_stock':
+      case 'outofstock':
         bgColor = Colors.red.withValues(alpha: 0.15);
         fgColor = Colors.red.shade800;
         break;
@@ -53,7 +58,25 @@ class StatusChip extends StatelessWidget {
         break;
     }
 
-    final displayText = label ?? _formatStatusText(status);
+    String defaultLabel;
+    switch (normalized) {
+      case 'in_stock':
+      case 'instock':
+        defaultLabel = 'In stock';
+        break;
+      case 'low':
+        defaultLabel = 'Low stock';
+        break;
+      case 'out_of_stock':
+      case 'outofstock':
+        defaultLabel = 'Out of stock';
+        break;
+      default:
+        defaultLabel = _formatStatusText(status);
+        break;
+    }
+
+    final displayText = label ?? defaultLabel;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

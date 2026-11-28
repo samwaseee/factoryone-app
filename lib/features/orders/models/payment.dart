@@ -11,6 +11,8 @@ class Payment {
     this.customerName,
     this.orderNo,
     this.receivedByName,
+    this.paidAmount,
+    this.outstandingAmount,
   });
 
   final int id;
@@ -24,6 +26,8 @@ class Payment {
   final String? customerName;
   final String? orderNo;
   final String? receivedByName;
+  final String? paidAmount; // decimal string
+  final String? outstandingAmount; // decimal string
 
   factory Payment.fromJson(Map<String, dynamic> json) {
     return Payment(
@@ -38,6 +42,8 @@ class Payment {
       customerName: json['customer_name']?.toString() ?? json['customerName']?.toString(),
       orderNo: json['order_no']?.toString() ?? json['orderNo']?.toString(),
       receivedByName: json['received_by_name']?.toString() ?? json['receivedByName']?.toString(),
+      paidAmount: json['paid_amount']?.toString() ?? json['paidAmount']?.toString(),
+      outstandingAmount: json['outstanding_amount']?.toString() ?? json['outstandingAmount']?.toString(),
     );
   }
 
@@ -53,6 +59,8 @@ class Payment {
         'customer_name': customerName,
         'order_no': orderNo,
         'received_by_name': receivedByName,
+        if (paidAmount != null) 'paid_amount': paidAmount,
+        if (outstandingAmount != null) 'outstanding_amount': outstandingAmount,
       };
 }
 

@@ -1,4 +1,3 @@
-// ignore_for_file: use_null_aware_elements
 import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
@@ -42,9 +41,9 @@ class StockRepository {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
-        if (warehouseId != null) 'warehouse_id': warehouseId,
-        if (productId != null) 'product_id': productId,
       };
+      if (warehouseId != null) query['warehouse_id'] = warehouseId;
+      if (productId != null) query['product_id'] = productId;
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/stock',
@@ -83,9 +82,9 @@ class StockRepository {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
-        if (warehouseId != null) 'warehouse_id': warehouseId,
-        if (productId != null) 'product_id': productId,
       };
+      if (warehouseId != null) query['warehouse_id'] = warehouseId;
+      if (productId != null) query['product_id'] = productId;
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/stock/movements',
@@ -121,14 +120,18 @@ class StockRepository {
     String? note,
   }) async {
     try {
+      final payload = <String, dynamic>{
+        'warehouse_id': warehouseId,
+        'product_id': productId,
+        'quantity': quantity.trim(),
+      };
+      if (note != null && note.trim().isNotEmpty) {
+        payload['note'] = note.trim();
+      }
+
       await _apiClient.dio.post<Map<String, dynamic>>(
         '/stock/in',
-        data: {
-          'warehouse_id': warehouseId,
-          'product_id': productId,
-          'quantity': quantity.trim(),
-          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-        },
+        data: payload,
       );
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
