@@ -1,6 +1,5 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:factoryone/core/constants/app_roles.dart';
 import 'package:factoryone/core/widgets/money_text.dart';
 import 'package:factoryone/features/availability/models/stock_availability.dart';
 import 'package:factoryone/features/orders/controllers/create_order_controller.dart';
@@ -72,53 +71,6 @@ void main() {
       expect(formatMoneyString('10000000.00'), '৳ 10,000,000.00');
       expect(formatMoneyString('0.00'), '৳ 0.00');
       expect(formatMoneyString(''), '৳ 0.00');
-    });
-
-    test('price and quantity regex helper validation tests', () {
-      final priceRegex = RegExp(r'^\d+(\.\d{1,2})?$');
-      final quantityRegex = RegExp(r'^\d+(\.\d{1,3})?$');
-
-      bool isValidPrice(String val) {
-        if (!priceRegex.hasMatch(val)) return false;
-        try {
-          return Decimal.parse(val) > Decimal.zero;
-        } catch (_) {
-          return false;
-        }
-      }
-
-      bool isValidQuantity(String val) {
-        if (!quantityRegex.hasMatch(val)) return false;
-        try {
-          return Decimal.parse(val) >= Decimal.zero;
-        } catch (_) {
-          return false;
-        }
-      }
-
-      expect(isValidPrice('95000.00'), isTrue);
-      expect(isValidPrice('0'), isFalse);
-      expect(isValidPrice('0.00'), isFalse);
-      expect(isValidPrice('1.234'), isFalse);
-      expect(isValidPrice('abc'), isFalse);
-
-      expect(isValidQuantity('2.000'), isTrue);
-      expect(isValidQuantity('0'), isTrue);
-      expect(isValidQuantity('0.000'), isTrue);
-      expect(isValidQuantity('1.0001'), isFalse);
-      expect(isValidQuantity('abc'), isFalse);
-    });
-
-    test('role-based visibility rule for product add/edit controls', () {
-      bool canManageProducts(AppRole role) {
-        return role == AppRole.warehouse_officer || role == AppRole.admin;
-      }
-
-      expect(canManageProducts(AppRole.warehouse_officer), isTrue);
-      expect(canManageProducts(AppRole.admin), isTrue);
-      expect(canManageProducts(AppRole.manager), isFalse);
-      expect(canManageProducts(AppRole.sales_officer), isFalse);
-      expect(canManageProducts(AppRole.employee), isFalse);
     });
   });
 }

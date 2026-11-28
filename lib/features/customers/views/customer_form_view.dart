@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/validators.dart';
 import '../controllers/customer_form_controller.dart';
 import '../models/customer.dart';
 
@@ -134,9 +135,8 @@ class _CustomerFormViewState extends State<CustomerFormView> {
                 ),
                 validator: (value) {
                   if (value != null && value.trim().isNotEmpty) {
-                    final d = double.tryParse(value.trim());
-                    if (d == null || d < 0) {
-                      return 'Enter a valid decimal credit limit';
+                    if (!Validators.isNonNegativeMoney(value)) {
+                      return 'Enter a valid non-negative credit limit (max 2 decimal places, >= 0)';
                     }
                   }
                   return null;

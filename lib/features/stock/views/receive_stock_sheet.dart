@@ -1,9 +1,9 @@
-import 'package:decimal/decimal.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../products/models/product.dart';
 import '../../products/repositories/product_repository.dart';
@@ -34,7 +34,6 @@ class _ReceiveStockSheetState extends State<ReceiveStockSheet> {
   bool _isSubmitting = false;
   String? _errorMessage;
 
-  final _quantityRegex = RegExp(r'^\d+(\.\d{1,3})?$');
   final StockRepository _stockRepository = Get.find<StockRepository>();
   final ProductRepository _productRepository = Get.find<ProductRepository>();
 
@@ -239,20 +238,8 @@ class _ReceiveStockSheetState extends State<ReceiveStockSheet> {
                   border: OutlineInputBorder(),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please enter quantity';
-                  }
-                  final trimmed = val.trim();
-                  if (!_quantityRegex.hasMatch(trimmed)) {
-                    return 'Enter a valid quantity (up to 3 decimal places)';
-                  }
-                  try {
-                    final dec = Decimal.parse(trimmed);
-                    if (dec <= Decimal.zero) {
-                      return 'Quantity must be greater than 0';
-                    }
-                  } catch (_) {
-                    return 'Invalid decimal quantity';
+                  if (!Validators.isPositiveQuantity(val)) {
+                    return 'Enter a valid quantity (up to 3 decimal places, > 0)';
                   }
                   return null;
                 },
@@ -319,10 +306,11 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
   void _search(String query) async {
     setState(() => _isLoading = true);
     try {
-      final res = await widget.productRepository.getProducts(search: query, limit: 30);
+      final res = await widget.productRepository.getProducts(search: query, limit: 50);
       if (mounted) {
         setState(() {
-          _products = res.items;
+          // Filter to active products only
+          _products = res.items.where((p) => p.isActive).toList();
           _isLoading = false;
         });
       }
@@ -356,7 +344,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
             ),
             const SizedBox(height: 12),
             SearchField(
-              hintText: 'Search products by name or SKU...',
+              hintText: 'Search active products by name or SKU...',
               onChanged: _search,
             ),
             const SizedBox(height: 12),
@@ -365,7 +353,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                   ? const Center(child: CircularProgressIndicator())
                   : _products.isEmpty
                       ? const EmptyState(
-                          title: 'No Products Found',
+                          title: 'No Active Products Found',
                           message: 'Try adjusting your search query.',
                         )
                       : ListView.separated(

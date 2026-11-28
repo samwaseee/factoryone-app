@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_roles.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/product_list_controller.dart';
@@ -15,7 +15,7 @@ class ProductListView extends GetView<ProductListController> {
   bool _canManageProducts() {
     final authController = Get.find<AuthController>();
     final role = authController.currentUser.value?.role;
-    return role == AppRole.warehouse_officer || role == AppRole.admin;
+    return role != null && Permissions.canManageProducts(role);
   }
 
   @override

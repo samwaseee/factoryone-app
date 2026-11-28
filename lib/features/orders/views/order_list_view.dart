@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_roles.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/order_list_controller.dart';
@@ -16,9 +16,7 @@ class OrderListView extends GetView<OrderListController> {
   bool _canCreateOrder() {
     final authController = Get.find<AuthController>();
     final role = authController.currentUser.value?.role;
-    return role == AppRole.sales_officer ||
-        role == AppRole.manager ||
-        role == AppRole.admin;
+    return role != null && Permissions.canCreateOrders(role);
   }
 
   @override

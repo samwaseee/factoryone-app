@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/validators.dart';
 import '../../availability/models/stock_availability.dart';
 import '../../customers/models/customer.dart';
 import '../../customers/repositories/customer_repository.dart';
@@ -74,8 +75,6 @@ class CreateOrderController extends GetxController {
   final isSubmitting = false.obs;
   final errorMessage = RxnString();
 
-  final quantityRegex = RegExp(r'^\d+(\.\d{1,3})?$');
-
   @override
   void onInit() {
     super.onInit();
@@ -126,16 +125,11 @@ class CreateOrderController extends GetxController {
   }
 
   bool addItem(StockAvailability stockAvail, String quantity) {
+    if (!Validators.isPositiveQuantity(quantity)) {
+      errorMessage.value = 'Invalid quantity format. Enter up to 3 decimal places (> 0).';
+      return false;
+    }
     final qty = quantity.trim();
-    if (!quantityRegex.hasMatch(qty)) {
-      errorMessage.value = 'Invalid quantity format. Enter up to 3 decimal places.';
-      return false;
-    }
-    final parsed = Decimal.tryParse(qty);
-    if (parsed == null || parsed <= Decimal.zero) {
-      errorMessage.value = 'Quantity must be greater than 0.';
-      return false;
-    }
 
     final exists = items.any((i) => i.productId == stockAvail.productId);
     if (exists) {

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_roles.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/customer_detail_controller.dart';
@@ -35,9 +35,7 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
   bool _canManageCustomers() {
     final authController = Get.find<AuthController>();
     final role = authController.currentUser.value?.role;
-    return role == AppRole.sales_officer ||
-        role == AppRole.manager ||
-        role == AppRole.admin;
+    return role != null && Permissions.canManageCustomers(role);
   }
 
   @override

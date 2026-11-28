@@ -1,9 +1,9 @@
 // ignore_for_file: deprecated_member_use
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/validators.dart';
 import '../models/product.dart';
 import '../repositories/product_repository.dart';
 
@@ -25,9 +25,6 @@ class ProductFormController extends GetxController {
   final errorMessage = RxnString();
 
   Product? editingProduct;
-
-  final priceRegex = RegExp(r'^\d+(\.\d{1,2})?$');
-  final quantityRegex = RegExp(r'^\d+(\.\d{1,3})?$');
 
   void initForm(Product? product) {
     editingProduct = product;
@@ -58,29 +55,9 @@ class ProductFormController extends GetxController {
     super.onClose();
   }
 
-  bool validatePrice(String? value) {
-    if (value == null || value.trim().isEmpty) return false;
-    final trimmed = value.trim();
-    if (!priceRegex.hasMatch(trimmed)) return false;
-    try {
-      final dec = Decimal.parse(trimmed);
-      return dec > Decimal.zero;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool validatePrice(String? value) => Validators.isValidPrice(value);
 
-  bool validateQuantity(String? value) {
-    if (value == null || value.trim().isEmpty) return false;
-    final trimmed = value.trim();
-    if (!quantityRegex.hasMatch(trimmed)) return false;
-    try {
-      final dec = Decimal.parse(trimmed);
-      return dec >= Decimal.zero;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool validateQuantity(String? value) => Validators.isValidQuantity(value);
 
   Future<Product?> submit() async {
     if (!formKey.currentState!.validate()) return null;

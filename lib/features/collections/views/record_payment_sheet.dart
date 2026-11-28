@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../orders/models/payment.dart';
 import '../../orders/repositories/order_repository.dart';
@@ -34,7 +35,6 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
   bool _isSubmitting = false;
   String? _errorMessage;
 
-  final _amountRegex = RegExp(r'^\d+(\.\d{1,2})?$');
   final OrderRepository _orderRepository = Get.find<OrderRepository>();
 
   @override
@@ -171,21 +171,14 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                   border: OutlineInputBorder(),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please enter payment amount';
-                  }
-                  final trimmed = val.trim();
-                  if (!_amountRegex.hasMatch(trimmed)) {
-                    return 'Enter a valid amount with up to 2 decimal places';
-                  }
-                  final doubleVal = double.tryParse(trimmed);
-                  if (doubleVal == null || doubleVal <= 0) {
-                    return 'Payment amount must be greater than 0';
+                  if (!Validators.isValidPrice(val)) {
+                    return 'Please enter a valid positive payment amount (max 2 decimal places, > 0)';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
+              // ignore: deprecated_member_use
               DropdownButtonFormField<String>(
                 initialValue: _selectedMethod,
                 decoration: const InputDecoration(
@@ -203,7 +196,7 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 },
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              TextField(
                 controller: _referenceController,
                 decoration: const InputDecoration(
                   labelText: 'Reference / Receipt No. (Optional)',
