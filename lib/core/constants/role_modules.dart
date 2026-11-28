@@ -3,20 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'app_roles.dart';
 
-enum ModuleKey {
-  attendance('attendance'),
-  leave('leave'),
-  approvals('approvals'),
-  transport('transport'),
-  inventory('inventory'),
-  sales('sales'),
-  reports('reports');
-
-  const ModuleKey(this.value);
-
-  final String value;
-}
-
 class ModuleItem {
   const ModuleItem({
     required this.key,
@@ -34,53 +20,39 @@ class ModuleItem {
 
   static const List<ModuleItem> allModules = [
     ModuleItem(
-      key: 'attendance',
-      title: 'Attendance',
-      icon: Icons.calendar_today_rounded,
-      isBuilt: false,
-      description: 'Track staff shifts, attendance logs & clock-ins',
+      key: 'customers',
+      title: 'Customers',
+      icon: Icons.people_alt_rounded,
+      isBuilt: true,
+      description: 'Customer profiles, credit limits & total outstanding',
     ),
     ModuleItem(
-      key: 'leave',
-      title: 'Leave Requests',
-      icon: Icons.event_available_rounded,
+      key: 'orders',
+      title: 'Sales Orders',
+      icon: Icons.shopping_bag_rounded,
       isBuilt: false,
-      description: 'Apply for and manage employee leave requests',
+      description: 'Create, confirm & track sales orders',
     ),
     ModuleItem(
-      key: 'approvals',
-      title: 'Approvals',
-      icon: Icons.verified_user_rounded,
+      key: 'collections',
+      title: 'Collections',
+      icon: Icons.payments_rounded,
       isBuilt: false,
-      description: 'Review and approve operational sign-offs',
+      description: 'Record customer payments and view ledger history',
     ),
     ModuleItem(
-      key: 'transport',
-      title: 'Transport',
-      icon: Icons.directions_bus_rounded,
-      isBuilt: false,
-      description: 'Monitor logistics, fleet & shuttle routes',
-    ),
-    ModuleItem(
-      key: 'inventory',
-      title: 'Inventory',
+      key: 'stock',
+      title: 'Stock Balances',
       icon: Icons.inventory_2_rounded,
-      isBuilt: false,
-      description: 'Track raw materials, warehouse stock & goods',
+      isBuilt: true,
+      description: 'Warehouse stock levels and movement history',
     ),
     ModuleItem(
-      key: 'sales',
-      title: 'Sales',
-      icon: Icons.point_of_sale_rounded,
+      key: 'products',
+      title: 'Products',
+      icon: Icons.category_rounded,
       isBuilt: false,
-      description: 'Manage sales orders, leads & customer relations',
-    ),
-    ModuleItem(
-      key: 'reports',
-      title: 'Reports',
-      icon: Icons.analytics_rounded,
-      isBuilt: false,
-      description: 'Executive analytics, operational KPI & factory reports',
+      description: 'Product catalog, pricing, and reorder levels',
     ),
   ];
 
@@ -98,44 +70,36 @@ class ModuleItem {
 }
 
 final Map<AppRole, List<ModuleItem>> roleModules = {
-  AppRole.employee: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-  ],
-  AppRole.manager: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('approvals'),
-    ModuleItem.findByKey('reports'),
-  ],
-  AppRole.hr_officer: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('approvals'),
-    ModuleItem.findByKey('reports'),
+  AppRole.sales_officer: [
+    ModuleItem.findByKey('customers'),
+    ModuleItem.findByKey('orders'),
+    ModuleItem.findByKey('collections'),
   ],
   AppRole.warehouse_officer: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('inventory'),
+    ModuleItem.findByKey('stock'),
+    ModuleItem.findByKey('products'),
   ],
-  AppRole.sales_officer: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('sales'),
-  ],
-  AppRole.transporter: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('transport'),
+  AppRole.manager: [
+    ModuleItem.findByKey('customers'),
+    ModuleItem.findByKey('orders'),
+    ModuleItem.findByKey('collections'),
+    ModuleItem.findByKey('stock'),
+    ModuleItem.findByKey('products'),
   ],
   AppRole.admin: [
-    ModuleItem.findByKey('attendance'),
-    ModuleItem.findByKey('leave'),
-    ModuleItem.findByKey('approvals'),
-    ModuleItem.findByKey('transport'),
-    ModuleItem.findByKey('inventory'),
-    ModuleItem.findByKey('sales'),
-    ModuleItem.findByKey('reports'),
+    ModuleItem.findByKey('customers'),
+    ModuleItem.findByKey('orders'),
+    ModuleItem.findByKey('collections'),
+    ModuleItem.findByKey('stock'),
+    ModuleItem.findByKey('products'),
+  ],
+  AppRole.employee: [
+    ModuleItem.findByKey('stock'),
+  ],
+  AppRole.hr_officer: [
+    ModuleItem.findByKey('stock'),
+  ],
+  AppRole.transporter: [
+    ModuleItem.findByKey('stock'),
   ],
 };

@@ -1,0 +1,134 @@
+// ignore_for_file: use_null_aware_elements
+import 'package:dio/dio.dart';
+
+import '../../../core/api/api_client.dart';
+import '../models/stock_item.dart';
+import '../models/stock_movement.dart';
+import '../models/warehouse.dart';
+
+class StockRepository {
+  StockRepository({ApiClient? apiClient})
+      : _apiClient = apiClient ?? ApiClient.instance;
+
+  final ApiClient _apiClient;
+
+  Future<List<Warehouse>> getWarehouses() async {
+    try {
+      final response = await _apiClient.dio.get<Map<String, dynamic>>('/warehouses');
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        final rawItems = data['items'] as List? ?? [];
+        return rawItems
+            .whereType<Map<String, dynamic>>()
+            .map((e) => Warehouse.fromJson(e))
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load warehouses';
+      throw Exception(msg);
+    }
+  }
+
+  Future<StockPaginatedResponse> getStock({
+    int? warehouseId,
+    int? productId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final query = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+        if (warehouseId != null) 'warehouse_id': warehouseId,
+        if (productId != null) 'product_id': productId,
+      };
+
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        '/stock',
+        queryParameters: query,
+      );
+
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        final rawItems = data['items'] as List? ?? [];
+        final items = rawItems
+            .whereType<Map<String, dynamic>>()
+            .map((e) => StockItem.fromJson(e))
+            .toList();
+        return StockPaginatedResponse(
+          items: items,
+          page: (data['page'] as num? ?? page).toInt(),
+          limit: (data['limit'] as num? ?? limit).toInt(),
+          total: (data['total'] as num? ?? items.length).toInt(),
+        );
+      }
+      throw Exception('Invalid data structure for stock');
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load stock balances';
+      throw Exception(msg);
+    }
+  }
+
+  Future<StockMovementPaginatedResponse> getStockMovements({
+    int? warehouseId,
+    int? productId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final query = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+        if (warehouseId != null) 'warehouse_id': warehouseId,
+        if (productId != null) 'product_id': productId,
+      };
+
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        '/stock/movements',
+        queryParameters: query,
+      );
+
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        final rawItems = data['items'] as List? ?? [];
+        final items = rawItems
+            .whereType<Map<String, dynamic>>()
+            .map((e) => StockMovement.fromJson(e))
+            .toList();
+        return StockMovementPaginatedResponse(
+          items: items,
+          page: (data['page'] as num? ?? page).toInt(),
+          limit: (data['limit'] as num? ?? limit).toInt(),
+          total: (data['total'] as num? ?? items.length).toInt(),
+        );
+      }
+      throw Exception('Invalid data structure for stock movements');
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to load stock movements';
+      throw Exception(msg);
+    }
+  }
+
+  Future<void> receiveStock({
+    required int warehouseId,
+    required int productId,
+    required String quantity,
+    String? note,
+  }) async {
+    try {
+      await _apiClient.dio.post<Map<String, dynamic>>(
+        '/stock/in',
+        data: {
+          'warehouse_id': warehouseId,
+          'product_id': productId,
+          'quantity': quantity.trim(),
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+      );
+    } on DioException catch (e) {
+      final msg = e.response?.data?['message'] ?? e.message ?? 'Failed to receive stock';
+      throw Exception(msg);
+    }
+  }
+}

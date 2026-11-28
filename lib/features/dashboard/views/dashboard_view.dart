@@ -4,11 +4,26 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_roles.dart';
 import '../../../core/constants/role_modules.dart';
+import '../../customers/views/customer_list_view.dart';
+import '../../stock/views/stock_view.dart';
 import '../controllers/dashboard_controller.dart';
 import 'coming_soon_view.dart';
 
 class DashboardView extends GetView<DashboardController> {
   const DashboardView({super.key});
+
+  Widget _buildActiveContent(ModuleItem activeModule) {
+    if (activeModule.key == 'customers' && activeModule.isBuilt) {
+      return const CustomerListView();
+    }
+    if (activeModule.key == 'stock' && activeModule.isBuilt) {
+      return const StockView();
+    }
+    return ComingSoonView(
+      module: activeModule,
+      onBack: controller.backToHomeGrid,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,10 +86,7 @@ class DashboardView extends GetView<DashboardController> {
           ],
         ),
         body: activeModule != null
-            ? ComingSoonView(
-                module: activeModule,
-                onBack: controller.backToHomeGrid,
-              )
+            ? _buildActiveContent(activeModule)
             : _buildHomeGrid(context, user, role, modules),
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedIndex,
