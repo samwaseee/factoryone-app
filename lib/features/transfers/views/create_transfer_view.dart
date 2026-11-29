@@ -53,6 +53,14 @@ class _CreateTransferViewState extends State<CreateTransferView> {
     final created = await controller.submitTransfer();
     if (created != null) {
       Get.back<StockTransfer>(result: created);
+    } else if (mounted && controller.lastShortages.value != null && controller.lastShortages.value!.isNotEmpty) {
+      showDialog<void>(
+        context: context,
+        builder: (context) => ShortagesDialog(
+          message: controller.errorMessage.value ?? 'Insufficient stock for stock transfer',
+          shortages: controller.lastShortages.value!,
+        ),
+      );
     }
   }
 
@@ -306,8 +314,9 @@ class _CreateTransferViewState extends State<CreateTransferView> {
             const SizedBox(height: 28),
             Obx(() {
               final submitting = controller.isSubmitting.value;
+              final hasShortage = controller.items.any((i) => i.isShort);
               return FilledButton.icon(
-                onPressed: submitting ? null : _submit,
+                onPressed: (submitting || hasShortage) ? null : _submit,
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),

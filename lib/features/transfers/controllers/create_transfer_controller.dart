@@ -33,7 +33,7 @@ class DraftTransferItem {
       final avail = Decimal.parse(availability.availableQuantity.trim());
       if (req > avail) {
         isShort = true;
-        shortWarningMessage = 'Only ${availability.availableQuantity} ${availability.unit} available in source warehouse; server may flag insufficient stock';
+        shortWarningMessage = 'Only ${availability.availableQuantity} available';
       } else {
         isShort = false;
         shortWarningMessage = null;
@@ -73,6 +73,7 @@ class CreateTransferController extends GetxController {
 
   final isSubmitting = false.obs;
   final errorMessage = RxnString();
+  final lastShortages = Rxn<List<Map<String, dynamic>>>();
 
   @override
   void onInit() {
@@ -166,9 +167,14 @@ class CreateTransferController extends GetxController {
       errorMessage.value = 'Please add at least one line item.';
       return null;
     }
+    if (items.any((i) => i.isShort)) {
+      errorMessage.value = 'Cannot submit transfer while items exceed available stock.';
+      return null;
+    }
 
     isSubmitting.value = true;
     errorMessage.value = null;
+    lastShortages.value = null;
 
     try {
       final payloadItems = items.map((i) {
@@ -188,6 +194,12 @@ class CreateTransferController extends GetxController {
     } catch (e) {
       final apiEx = ApiException.fromDioException(e);
       errorMessage.value = apiEx.message;
+
+      final data = apiEx.data;
+      if (data is Map<String, dynamic> && data.containsKey('shortages')) {
+        final rawShortages = data['shortages'] as List? ?? [];
+        lastShortages.value = rawShortages.whereType<Map<String, dynamic>>().toList();
+      }
       return null;
     } finally {
       isSubmitting.value = false;

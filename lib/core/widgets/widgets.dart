@@ -5,3 +5,5 @@ export 'money_text.dart';
 export 'paged_list.dart';
 export 'search_field.dart';
 export 'status_chip.dart';
+export 'shortages_dialog.dart';
+export 'dialog_title_row.dart';

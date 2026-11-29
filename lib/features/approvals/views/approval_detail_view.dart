@@ -119,37 +119,10 @@ class _ApprovalDetailViewState extends State<ApprovalDetailView> {
 
       showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.inventory_2_outlined, color: Colors.orange),
-              SizedBox(width: 8),
-              Text('Insufficient Stock / Shortages'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${apiEx.message}\n\nNote: The approval request remains pending.'),
-              const SizedBox(height: 12),
-              ...shortages.map((s) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    '• ${s['product_name'] ?? 'Product #${s['product_id']}'}: Requested ${s['requested']}, Available ${s['available']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                );
-              }),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
+        builder: (context) => ShortagesDialog(
+          message: apiEx.message,
+          note: 'Note: The approval request remains pending.',
+          shortages: shortages,
         ),
       );
       return;

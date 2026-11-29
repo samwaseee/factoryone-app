@@ -127,37 +127,11 @@ class _OrderDetailViewState extends State<OrderDetailView> {
 
       showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.inventory_2_outlined, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Insufficient Stock'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(apiEx.message),
-              const SizedBox(height: 12),
-              ...shortages.map((s) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    '• ${s['product_name'] ?? 'Product #${s['product_id']}'}: Requested ${s['requested']}, Available ${s['available']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                );
-              }),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
+        builder: (context) => ShortagesDialog(
+          message: apiEx.message,
+          shortages: shortages,
+          title: 'Insufficient Stock',
+          iconColor: Colors.red,
         ),
       );
       return;
@@ -168,12 +142,10 @@ class _OrderDetailViewState extends State<OrderDetailView> {
       showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.credit_card_off_outlined, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Credit Limit Exceeded'),
-            ],
+          title: const DialogTitleRow(
+            icon: Icons.credit_card_off_outlined,
+            iconColor: Colors.red,
+            title: 'Credit Limit Exceeded',
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
