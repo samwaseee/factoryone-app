@@ -66,27 +66,6 @@ class AuthRepository {
     }
   }
 
-  Future<List<DemoAccount>> demoAccounts() async {
-    try {
-      final response = await _apiClient.dio.get<dynamic>('/auth/demo-accounts');
-      final rawData = response.data;
-      List<dynamic> list = [];
-      if (rawData is List) {
-        list = rawData;
-      } else if (rawData is Map<String, dynamic>) {
-        list = rawData['accounts'] ?? rawData['demoAccounts'] ?? rawData['data'] ?? [];
-      }
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map((json) => DemoAccount.fromJson(json))
-          .toList();
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    } catch (e) {
-      throw ApiException.fromDioException(e);
-    }
-  }
-
   Future<void> logout() async {
     await _tokenStorage.clearToken();
   }

@@ -5,10 +5,16 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/app_roles.dart';
 import '../controllers/auth_controller.dart';
+import '../models/static_demo_accounts.dart';
 import '../models/user.dart';
 
 class LoginView extends StatefulWidget {
-  const LoginView({super.key});
+  const LoginView({
+    super.key,
+    this.showDemoAccounts,
+  });
+
+  final bool? showDemoAccounts;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -21,6 +27,12 @@ class _LoginViewState extends State<LoginView> {
   bool _obscurePassword = true;
 
   final AuthController _authController = Get.find<AuthController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _authController.wakeServer();
+  }
 
   @override
   void dispose() {
@@ -52,7 +64,7 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final showDemoAccounts = AppConfig.showDemoAccounts;
+    final showDemoAccounts = widget.showDemoAccounts ?? true;
 
     return Scaffold(
       body: SafeArea(
@@ -89,6 +101,105 @@ class _LoginViewState extends State<LoginView> {
                       ),
                     ),
                     const SizedBox(height: 32),
+                    if (AppConfig.isApiBaseUrlMissing) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'API_BASE_URL not set',
+                                style: TextStyle(
+                                  color: theme.colorScheme.onErrorContainer,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    Obx(() {
+                      final status = _authController.serverStatus.value;
+                      if (AppConfig.isApiBaseUrlMissing) {
+                        return const SizedBox.shrink();
+                      }
+
+                      if (status.isChecking) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Waking up the server, this can take up to a minute...',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      } else if (status.isUnreachable) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.cloud_off_rounded,
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Server is not responding',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onErrorContainer,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _authController.wakeServer,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    }),
                     Obx(() {
                       final error = _authController.errorMessage.value;
                       if (error == null || error.isEmpty) {
@@ -169,8 +280,11 @@ class _LoginViewState extends State<LoginView> {
                     const SizedBox(height: 24),
                     Obx(() {
                       final loading = _authController.isLoading.value;
+                      final isServerReady = _authController.serverStatus.value.isReady;
+                      final canSignIn = isServerReady && !loading && !AppConfig.isApiBaseUrlMissing;
+
                       return FilledButton(
-                        onPressed: loading ? null : _submit,
+                        onPressed: canSignIn ? _submit : null,
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
@@ -207,78 +321,31 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Obx(() {
-                        if (_authController.isDemoLoading.value) {
-                          return const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16),
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
-                        }
-
-                        final demoErr = _authController.demoError.value;
-                        final accounts = _authController.demoAccounts;
-
-                        if (demoErr != null) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                demoErr,
-                                style: TextStyle(color: theme.colorScheme.error),
-                              ),
-                              const SizedBox(height: 8),
-                              OutlinedButton.icon(
-                                onPressed: _authController.fetchDemoAccounts,
-                                icon: const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Retry'),
-                              ),
-                            ],
-                          );
-                        }
-
-                        if (accounts.isEmpty) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('No demo accounts available.'),
-                              const SizedBox(height: 8),
-                              OutlinedButton.icon(
-                                onPressed: _authController.fetchDemoAccounts,
-                                icon: const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Retry'),
-                              ),
-                            ],
-                          );
-                        }
-
-                        return Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: accounts.map((account) {
-                            final color = account.role.color;
-                            return ActionChip(
-                              avatar: CircleAvatar(
-                                backgroundColor: color.withValues(alpha: 0.2),
-                                child: Text(
-                                  account.role.displayName[0].toUpperCase(),
-                                  style: TextStyle(
-                                    color: color,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: kStaticDemoAccounts.map((account) {
+                          final color = account.role.color;
+                          return ActionChip(
+                            avatar: CircleAvatar(
+                              backgroundColor: color.withValues(alpha: 0.2),
+                              child: Text(
+                                account.role.displayName[0].toUpperCase(),
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              label: Text(
-                                '${account.role.displayName} (${account.name})',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onPressed: () => _autofillDemoAccount(account),
-                            );
-                          }).toList(),
-                        );
-                      }),
+                            ),
+                            label: Text(
+                              '${account.role.displayName} (${account.name})',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () => _autofillDemoAccount(account),
+                          );
+                        }).toList(),
+                      ),
                     ],
                   ],
                 ),

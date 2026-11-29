@@ -1,54 +1,83 @@
 import 'package:get/get.dart';
 
 import '../../../app_routes.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/constants/app_config.dart';
+import '../../../core/utils/server_wakeup.dart';
 import '../models/user.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/health_repository.dart';
+
+enum CurrentUserResult {
+  ok,
+  unauthorized,
+  unreachable;
+
+  bool get isOk => this == CurrentUserResult.ok;
+  bool get isUnauthorized => this == CurrentUserResult.unauthorized;
+  bool get isUnreachable => this == CurrentUserResult.unreachable;
+}
+
+enum ServerStatus {
+  checking,
+  ready,
+  unreachable;
+
+  bool get isChecking => this == ServerStatus.checking;
+  bool get isReady => this == ServerStatus.ready;
+  bool get isUnreachable => this == ServerStatus.unreachable;
+}
 
 class AuthController extends GetxController {
-  AuthController({AuthRepository? repository})
-      : _repository = repository ?? AuthRepository();
+  AuthController({
+    AuthRepository? repository,
+    HealthRepository? healthRepository,
+    this.sleep,
+  })  : _repository = repository ?? AuthRepository(),
+        _healthRepository = healthRepository ?? HealthRepository();
 
   final AuthRepository _repository;
+  final HealthRepository _healthRepository;
+  final Future<void> Function(Duration)? sleep;
 
   final currentUser = Rxn<User>();
   final isLoading = false.obs;
-  final isDemoLoading = false.obs;
   final errorMessage = RxnString();
-  final demoError = RxnString();
-  final demoAccounts = <DemoAccount>[].obs;
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (AppConfig.showDemoAccounts) {
-      fetchDemoAccounts();
+  final serverStatus = ServerStatus.checking.obs;
+
+  Future<void> wakeServer({
+    int maxAttempts = 6,
+    Duration delay = const Duration(seconds: 8),
+    Future<void> Function(Duration)? sleepFn,
+  }) async {
+    if (AppConfig.isApiBaseUrlMissing) {
+      serverStatus.value = ServerStatus.unreachable;
+      return;
     }
+
+    serverStatus.value = ServerStatus.checking;
+    final ok = await waitForServer(
+      _healthRepository.checkHealth,
+      maxAttempts: maxAttempts,
+      delay: delay,
+      sleep: sleepFn ?? sleep,
+    );
+    serverStatus.value = ok ? ServerStatus.ready : ServerStatus.unreachable;
   }
 
-  Future<void> fetchDemoAccounts() async {
-    if (!AppConfig.showDemoAccounts) return;
-    isDemoLoading.value = true;
-    demoError.value = null;
-    try {
-      final accounts = await _repository.demoAccounts();
-      demoAccounts.value = accounts;
-    } catch (e) {
-      demoError.value = e.toString().replaceAll('Exception: ', '');
-      demoAccounts.clear();
-    } finally {
-      isDemoLoading.value = false;
-    }
-  }
-
-  Future<bool> fetchCurrentUser() async {
+  Future<CurrentUserResult> fetchCurrentUser() async {
     try {
       final user = await _repository.me();
       currentUser.value = user;
-      return true;
-    } catch (_) {
+      return CurrentUserResult.ok;
+    } catch (e) {
       currentUser.value = null;
-      return false;
+      final apiEx = ApiException.fromDioException(e);
+      if (apiEx.statusCode == 401) {
+        return CurrentUserResult.unauthorized;
+      }
+      return CurrentUserResult.unreachable;
     }
   }
 

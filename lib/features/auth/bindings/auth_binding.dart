@@ -3,16 +3,21 @@ import 'package:get/get.dart';
 import '../../../core/utils/secure_token_storage.dart';
 import '../controllers/auth_controller.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/health_repository.dart';
 
 class AuthBinding extends Bindings {
   @override
   void dependencies() {
     Get.lazyPut<SecureTokenStorage>(() => const SecureTokenStorage());
+    Get.lazyPut<HealthRepository>(() => HealthRepository());
     Get.lazyPut<AuthRepository>(
       () => AuthRepository(tokenStorage: Get.find<SecureTokenStorage>()),
     );
     Get.put<AuthController>(
-      AuthController(repository: Get.find<AuthRepository>()),
+      AuthController(
+        repository: Get.find<AuthRepository>(),
+        healthRepository: Get.find<HealthRepository>(),
+      ),
       permanent: true,
     );
   }

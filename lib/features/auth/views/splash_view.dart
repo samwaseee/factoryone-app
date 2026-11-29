@@ -32,14 +32,27 @@ class SplashView extends GetView<SplashController> {
             );
           }
 
-          return const Column(
+          final isWaking = controller.isWakingServer.value;
+
+          return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.factory_outlined, size: 56),
-              SizedBox(height: 16),
-              Text('FactoryOne'),
-              SizedBox(height: 24),
-              CircularProgressIndicator(),
+              const Icon(Icons.factory_outlined, size: 56),
+              const SizedBox(height: 16),
+              const Text('FactoryOne'),
+              const SizedBox(height: 24),
+              const CircularProgressIndicator(),
+              if (isWaking) ...[
+                const SizedBox(height: 16),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    'Waking up the server, this can take up to a minute...',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                ),
+              ],
             ],
           );
         }),
