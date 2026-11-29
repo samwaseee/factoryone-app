@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../adjustments/views/adjust_stock_sheet.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/stock_controller.dart';
 import '../models/stock_item.dart';
@@ -20,6 +21,12 @@ class StockView extends GetView<StockController> {
     return role != null && Permissions.canReceiveStock(role);
   }
 
+  bool _canAdjustStock() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canAdjustStock(role);
+  }
+
   void _openReceiveStockSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -30,6 +37,23 @@ class StockView extends GetView<StockController> {
       builder: (context) => ReceiveStockSheet(
         warehouses: controller.warehouses,
         onSuccess: () {
+          controller.refreshList();
+        },
+      ),
+    );
+  }
+
+  void _openAdjustStockSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => AdjustStockSheet(
+        warehouses: controller.warehouses,
+        initialWarehouse: controller.selectedWarehouse.value,
+        onSuccess: (newBalance) {
           controller.refreshList();
         },
       ),
@@ -51,6 +75,16 @@ class StockView extends GetView<StockController> {
               Get.to<void>(() => const StockMovementsView());
             },
           ),
+          if (_canAdjustStock())
+            Tooltip(
+              message: 'Adjust stock',
+              child: TextButton.icon(
+                key: const Key('adjust_stock_action'),
+                onPressed: () => _openAdjustStockSheet(context),
+                icon: const Icon(Icons.tune_rounded, size: 20),
+                label: const Text('Adjust stock'),
+              ),
+            ),
         ],
       ),
       body: Column(

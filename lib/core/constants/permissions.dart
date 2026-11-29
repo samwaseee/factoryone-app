@@ -11,6 +11,10 @@ class Permissions {
     return role == AppRole.warehouse_officer || role == AppRole.admin;
   }
 
+  static bool canAdjustStock(AppRole role) {
+    return role == AppRole.warehouse_officer || role == AppRole.admin;
+  }
+
   static bool canManageCustomers(AppRole role) {
     return role == AppRole.sales_officer || role == AppRole.manager || role == AppRole.admin;
   }

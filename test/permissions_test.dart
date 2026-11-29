@@ -53,5 +53,15 @@ void main() {
       expect(Permissions.canRecordPayments(AppRole.hr_officer), isFalse);
       expect(Permissions.canRecordPayments(AppRole.transporter), isFalse);
     });
+
+    test('canAdjustStock permission', () {
+      expect(Permissions.canAdjustStock(AppRole.warehouse_officer), isTrue);
+      expect(Permissions.canAdjustStock(AppRole.admin), isTrue);
+      expect(Permissions.canAdjustStock(AppRole.manager), isFalse);
+      expect(Permissions.canAdjustStock(AppRole.sales_officer), isFalse);
+      expect(Permissions.canAdjustStock(AppRole.employee), isFalse);
+      expect(Permissions.canAdjustStock(AppRole.hr_officer), isFalse);
+      expect(Permissions.canAdjustStock(AppRole.transporter), isFalse);
+    });
   });
 }
