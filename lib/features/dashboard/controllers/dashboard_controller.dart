@@ -1,19 +1,26 @@
 import 'package:get/get.dart';
 
 import '../../../app_routes.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/constants/app_roles.dart';
 import '../../../core/constants/role_modules.dart';
 import '../../approvals/repositories/approval_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/models/user.dart';
 import '../../notifications/controllers/notification_controller.dart';
+import '../models/dashboard_summary.dart';
+import '../repositories/dashboard_repository.dart';
 
 class DashboardController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
   late final NotificationController notificationController;
   final ApprovalRepository _approvalRepository = ApprovalRepository();
+  final DashboardRepository _dashboardRepository = DashboardRepository();
 
   final pendingApprovalsCount = 0.obs;
+  final summary = Rxn<DashboardSummary>();
+  final isLoadingSummary = false.obs;
+  final summaryError = RxnString();
 
   @override
   void onInit() {
@@ -21,6 +28,7 @@ class DashboardController extends GetxController {
     notificationController = Get.put(NotificationController());
     notificationController.fetchUnreadCount();
     _fetchPendingApprovalsCount();
+    fetchDashboardSummary();
   }
 
   Future<void> _fetchPendingApprovalsCount() async {
@@ -34,6 +42,26 @@ class DashboardController extends GetxController {
     }
   }
 
+  Future<void> fetchDashboardSummary() async {
+    isLoadingSummary.value = true;
+    summaryError.value = null;
+    try {
+      final data = await _dashboardRepository.getSummary();
+      summary.value = data;
+    } catch (e) {
+      final apiEx = ApiException.fromDioException(e);
+      summaryError.value = apiEx.message;
+    } finally {
+      isLoadingSummary.value = false;
+    }
+  }
+
+  Future<void> refreshDashboard() async {
+    await notificationController.refreshList();
+    await _fetchPendingApprovalsCount();
+    await fetchDashboardSummary();
+  }
+
   User? get currentUser => authController.currentUser.value;
 
   AppRole get currentRole => currentUser?.role ?? AppRole.employee;
@@ -43,38 +71,41 @@ class DashboardController extends GetxController {
   void openModule(ModuleItem module) async {
     switch (module.key) {
       case 'customers':
-        Get.toNamed<void>(AppRoutes.customers);
+        await Get.toNamed<void>(AppRoutes.customers);
         break;
       case 'stock':
-        Get.toNamed<void>(AppRoutes.stock);
+        await Get.toNamed<void>(AppRoutes.stock);
         break;
       case 'orders':
-        Get.toNamed<void>(AppRoutes.orders);
+        await Get.toNamed<void>(AppRoutes.orders);
         break;
       case 'collections':
-        Get.toNamed<void>(AppRoutes.collections);
+        await Get.toNamed<void>(AppRoutes.collections);
         break;
       case 'availability':
-        Get.toNamed<void>(AppRoutes.availability);
+        await Get.toNamed<void>(AppRoutes.availability);
         break;
       case 'products':
-        Get.toNamed<void>(AppRoutes.products);
+        await Get.toNamed<void>(AppRoutes.products);
         break;
       case 'transfers':
-        Get.toNamed<void>(AppRoutes.transfers);
+        await Get.toNamed<void>(AppRoutes.transfers);
         break;
       case 'approvals':
         await Get.toNamed<void>(AppRoutes.approvals);
-        _fetchPendingApprovalsCount();
         break;
       default:
-        Get.toNamed<void>(AppRoutes.comingSoon, arguments: module);
+        await Get.toNamed<void>(AppRoutes.comingSoon, arguments: module);
         break;
     }
+    await fetchDashboardSummary();
+    await _fetchPendingApprovalsCount();
+    await notificationController.fetchUnreadCount();
   }
 
   Future<void> openNotifications() async {
     await Get.toNamed<void>(AppRoutes.notifications);
     notificationController.fetchUnreadCount();
+    await fetchDashboardSummary();
   }
 }

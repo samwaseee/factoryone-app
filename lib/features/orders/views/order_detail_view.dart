@@ -1,14 +1,17 @@
+import 'package:decimal/decimal.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/constants/permissions.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../collections/views/record_payment_sheet.dart';
 import '../controllers/order_detail_controller.dart';
 import '../controllers/order_list_controller.dart';
+import '../models/order_payment_payload.dart';
 
 class OrderDetailView extends StatefulWidget {
   const OrderDetailView({
@@ -38,27 +41,29 @@ class _OrderDetailViewState extends State<OrderDetailView> {
     return role != null && Permissions.canRecordPayments(role);
   }
 
-  void _confirmOrder() async {
-    final confirm = await showDialog<bool>(
+  void _confirmOrder() {
+    showModalBottomSheet<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Order?'),
-        content: const Text('This will deduct warehouse stock and allocate total to customer balance.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm Order')),
-        ],
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => _ConfirmOrderSheet(
+        orderTotal: controller.order.value?.totalAmount ?? '0.00',
+        onConfirm: (initialPayment) async {
+          final apiEx = await controller.confirmOrder(body: initialPayment);
+          if (apiEx == null) {
+            if (Get.isRegistered<OrderListController>()) {
+              Get.find<OrderListController>().refreshList();
+            }
+          }
+          if (apiEx != null && mounted) {
+            _handleConflictError(apiEx);
+          }
+          return apiEx;
+        },
       ),
     );
-
-    if (confirm != true) return;
-
-    final apiEx = await controller.confirmOrder();
-    if (apiEx != null && mounted) {
-      _handleConflictError(apiEx);
-    } else if (Get.isRegistered<OrderListController>()) {
-      Get.find<OrderListController>().refreshList();
-    }
   }
 
   void _cancelOrder() async {
@@ -179,6 +184,11 @@ class _OrderDetailViewState extends State<OrderDetailView> {
               Text('Credit Limit: ৳ ${data['credit_limit']}'),
               Text('Current Outstanding: ৳ ${data['outstanding']}'),
               Text('Order Total: ৳ ${data['order_total']}'),
+              const SizedBox(height: 12),
+              const Text(
+                'Hint: Collecting payment now or reducing order total can resolve this credit limit restriction.',
+                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+              ),
             ],
           ),
           actions: [
@@ -485,6 +495,217 @@ class _OrderDetailViewState extends State<OrderDetailView> {
           ),
         );
       }),
+    );
+  }
+}
+
+class _ConfirmOrderSheet extends StatefulWidget {
+  const _ConfirmOrderSheet({
+    required this.orderTotal,
+    required this.onConfirm,
+  });
+
+  final String orderTotal;
+  final Future<ApiException?> Function(Map<String, dynamic>? initialPayment) onConfirm;
+
+  @override
+  State<_ConfirmOrderSheet> createState() => _ConfirmOrderSheetState();
+}
+
+class _ConfirmOrderSheetState extends State<_ConfirmOrderSheet> {
+  final _formKey = GlobalKey<FormState>();
+  bool _collectPayment = false;
+  final _amountController = TextEditingController();
+  final _referenceController = TextEditingController();
+  String _selectedMethod = 'cash';
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _referenceController.dispose();
+    super.dispose();
+  }
+
+  void _submit() async {
+    if (_collectPayment) {
+      if (!_formKey.currentState!.validate()) return;
+    }
+
+    final paymentPayload = buildConfirmPayload(
+      collectPayment: _collectPayment,
+      amount: _amountController.text,
+      method: _selectedMethod,
+      reference: _referenceController.text,
+    );
+
+    setState(() => _isSubmitting = true);
+    final apiEx = await widget.onConfirm(paymentPayload);
+    if (!mounted) return;
+
+    if (apiEx != null) {
+      setState(() => _isSubmitting = false);
+    } else {
+      Get.back();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        top: 20,
+        left: 20,
+        right: 20,
+      ),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Confirm Order',
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _isSubmitting ? null : () => Get.back(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              AppCard(
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Order Total', style: TextStyle(fontWeight: FontWeight.bold)),
+                    MoneyText(amount: widget.orderTotal, fontSize: 16, color: theme.colorScheme.primary),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SwitchListTile(
+                title: const Text('Collect payment now', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Optional initial payment upon order confirmation'),
+                value: _collectPayment,
+                onChanged: _isSubmitting
+                    ? null
+                    : (val) {
+                        setState(() {
+                          _collectPayment = val;
+                          if (val && _amountController.text.isEmpty) {
+                            _amountController.text = widget.orderTotal;
+                          }
+                        });
+                      },
+              ),
+              if (_collectPayment) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _amountController,
+                        enabled: !_isSubmitting,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Payment Amount (BDT) *',
+                          hintText: 'e.g. 50000.00',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (val) {
+                          if (!_collectPayment) return null;
+                          if (!Validators.isValidPrice(val)) {
+                            return 'Enter a valid positive amount (> 0)';
+                          }
+                          try {
+                            final amt = Decimal.parse(val!.trim());
+                            final total = Decimal.parse(widget.orderTotal.trim());
+                            if (amt > total) {
+                              return 'Amount cannot exceed order total (${widget.orderTotal})';
+                            }
+                          } catch (_) {
+                            return 'Invalid amount';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () {
+                              setState(() {
+                                _amountController.text = widget.orderTotal;
+                              });
+                            },
+                      child: const Text('Pay full'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // ignore: deprecated_member_use
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedMethod,
+                  decoration: const InputDecoration(
+                    labelText: 'Payment Method *',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                    DropdownMenuItem(value: 'bank', child: Text('Bank Transfer')),
+                    DropdownMenuItem(value: 'mobile', child: Text('Mobile Financial Service')),
+                  ],
+                  onChanged: _isSubmitting
+                      ? null
+                      : (val) {
+                          if (val != null) setState(() => _selectedMethod = val);
+                        },
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _referenceController,
+                  enabled: !_isSubmitting,
+                  decoration: const InputDecoration(
+                    labelText: 'Reference / Receipt No. (Optional)',
+                    hintText: 'e.g. TXN-001',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _isSubmitting ? null : _submit,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.check_circle_rounded),
+                label: Text(
+                  _isSubmitting ? 'Confirming Order...' : 'Confirm Order',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:factoryone/core/widgets/money_text.dart';
 import 'package:factoryone/features/availability/models/stock_availability.dart';
 import 'package:factoryone/features/orders/controllers/create_order_controller.dart';
+import 'package:factoryone/features/orders/models/order_payment_payload.dart';
 import 'package:factoryone/features/stock/models/stock_movement.dart';
 
 void main() {
@@ -71,6 +72,34 @@ void main() {
       expect(formatMoneyString('10000000.00'), '৳ 10,000,000.00');
       expect(formatMoneyString('0.00'), '৳ 0.00');
       expect(formatMoneyString(''), '৳ 0.00');
+    });
+
+    test('buildConfirmPayload tests importing real function', () {
+      final payload = buildConfirmPayload(
+        collectPayment: true,
+        amount: '50000.00',
+        method: 'bank',
+        reference: 'REF-1',
+      );
+      expect(payload, isNotNull);
+      expect(payload!['initial_payment']['amount'], '50000.00');
+      expect(payload['initial_payment']['method'], 'bank');
+      expect(payload['initial_payment']['reference'], 'REF-1');
+
+      final nullPayload = buildConfirmPayload(
+        collectPayment: false,
+        amount: '50000.00',
+        method: 'cash',
+      );
+      expect(nullPayload, isNull);
+
+      final noRefPayload = buildConfirmPayload(
+        collectPayment: true,
+        amount: '12345.67',
+        method: 'cash',
+        reference: '   ',
+      );
+      expect(noRefPayload!['initial_payment'].containsKey('reference'), isFalse);
     });
   });
 }

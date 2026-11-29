@@ -1,4 +1,3 @@
-import 'package:decimal/decimal.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -15,10 +14,9 @@ class OrderDetailController extends GetxController {
   final order = Rxn<SalesOrder>();
   final isLoading = false.obs;
   final isActionLoading = false.obs;
-  final errorMessage = RxnString();
-
-  final lineAvailability = <int, StockAvailability>{}.obs;
   final isCheckingAvailability = false.obs;
+  final errorMessage = RxnString();
+  final lineAvailability = <int, StockAvailability>{}.obs;
 
   int? currentOrderId;
 
@@ -26,7 +24,6 @@ class OrderDetailController extends GetxController {
     currentOrderId = id;
     isLoading.value = true;
     errorMessage.value = null;
-    lineAvailability.clear();
 
     try {
       final data = await _repository.getOrderDetails(id);
@@ -39,46 +36,11 @@ class OrderDetailController extends GetxController {
     }
   }
 
-  Future<void> checkLineAvailability() async {
-    final ord = order.value;
-    if (ord == null || ord.items == null) return;
-    isCheckingAvailability.value = true;
-    try {
-      final map = <int, StockAvailability>{};
-      for (final item in ord.items!) {
-        final list = await _repository.getAvailability(
-          warehouseId: ord.warehouseId,
-          productId: item.productId,
-        );
-        if (list.isNotEmpty) {
-          map[item.productId] = list.first;
-        }
-      }
-      lineAvailability.value = map;
-    } catch (_) {
-      // Ignore
-    } finally {
-      isCheckingAvailability.value = false;
-    }
-  }
-
-  bool isItemShort(int productId, String orderedQty) {
-    final avail = lineAvailability[productId];
-    if (avail == null) return false;
-    try {
-      final req = Decimal.parse(orderedQty.trim());
-      final available = Decimal.parse(avail.availableQuantity.trim());
-      return req > available;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<ApiException?> confirmOrder() async {
+  Future<ApiException?> confirmOrder({Map<String, dynamic>? body}) async {
     if (currentOrderId == null) return null;
     isActionLoading.value = true;
     try {
-      final updated = await _repository.confirmOrder(currentOrderId!);
+      final updated = await _repository.confirmOrder(currentOrderId!, body: body);
       order.value = updated;
       await fetchOrderDetails(currentOrderId!);
       return null;
@@ -104,32 +66,44 @@ class OrderDetailController extends GetxController {
     }
   }
 
-  Future<ApiException?> recordPayment({
-    required String amount,
-    required String method,
-    String? reference,
-  }) async {
-    if (currentOrderId == null) return null;
-    isActionLoading.value = true;
+  Future<void> checkLineAvailability() async {
+    final ord = order.value;
+    if (ord == null || ord.items == null) return;
+
+    isCheckingAvailability.value = true;
     try {
-      await _repository.recordPayment(
-        currentOrderId!,
-        amount: amount,
-        method: method,
-        reference: reference,
-      );
-      await fetchOrderDetails(currentOrderId!);
-      return null;
-    } catch (e) {
-      return ApiException.fromDioException(e);
+      final list = await _repository.getAvailability(warehouseId: ord.warehouseId);
+      final map = <int, StockAvailability>{};
+      for (final item in ord.items!) {
+        final match = list.firstWhereOrNull((a) => a.productId == item.productId);
+        if (match != null) {
+          map[item.productId] = match;
+        }
+      }
+      lineAvailability.value = map;
+    } catch (_) {
+      // Ignore
     } finally {
-      isActionLoading.value = false;
+      isCheckingAvailability.value = false;
+    }
+  }
+
+  bool isItemShort(int productId, String requestedQty) {
+    final avail = lineAvailability[productId];
+    if (avail == null) return false;
+    try {
+      final req = double.parse(requestedQty);
+      final av = double.parse(avail.availableQuantity);
+      return req > av;
+    } catch (_) {
+      return false;
     }
   }
 
   Future<void> refreshDetails() async {
     if (currentOrderId != null) {
       await fetchOrderDetails(currentOrderId!);
+      await checkLineAvailability();
     }
   }
 }

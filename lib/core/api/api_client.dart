@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../app_routes.dart';
@@ -6,18 +7,24 @@ import '../constants/app_config.dart';
 import '../utils/secure_token_storage.dart';
 
 class ApiClient {
-  ApiClient._()
-      : dio = Dio(
-          BaseOptions(
-            baseUrl: AppConfig.apiBaseUrl,
-            connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 15),
-          ),
-        ) {
+  ApiClient({
+    Dio? customDio,
+    Future<String?> Function()? readToken,
+  }) : dio = customDio ??
+            Dio(
+              BaseOptions(
+                baseUrl: AppConfig.apiBaseUrl,
+                connectTimeout: const Duration(seconds: 15),
+                receiveTimeout: const Duration(seconds: 15),
+              ),
+            ) {
+    final tokenReader =
+        readToken ?? () => const SecureTokenStorage().readToken();
+
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _tokenStorage.readToken();
+          final token = await tokenReader();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -29,7 +36,11 @@ class ApiClient {
             final isLoginRequest = path.contains('/auth/login');
 
             if (!isLoginRequest) {
-              await _tokenStorage.clearToken();
+              try {
+                await const SecureTokenStorage().clearToken();
+              } catch (e) {
+                debugPrint('Failed to clear token: $e');
+              }
               if (Get.currentRoute != AppRoutes.login) {
                 Get.offAllNamed<void>(AppRoutes.login);
               }
@@ -41,8 +52,9 @@ class ApiClient {
     );
   }
 
+  ApiClient._() : this();
+
   static final ApiClient instance = ApiClient._();
 
   final Dio dio;
-  final SecureTokenStorage _tokenStorage = const SecureTokenStorage();
 }

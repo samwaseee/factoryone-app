@@ -12,4 +12,7 @@ abstract final class AppConfig {
     }
     return 'http://localhost:3000/api/v1';
   }
+
+  static bool get showDemoAccounts =>
+      kDebugMode || apiBaseUrl.contains('localhost') || apiBaseUrl.contains('10.0.2.2');
 }

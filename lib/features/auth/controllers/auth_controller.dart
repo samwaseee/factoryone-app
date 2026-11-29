@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../app_routes.dart';
+import '../../../core/constants/app_config.dart';
 import '../models/user.dart';
 import '../repositories/auth_repository.dart';
 
@@ -20,10 +21,13 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchDemoAccounts();
+    if (AppConfig.showDemoAccounts) {
+      fetchDemoAccounts();
+    }
   }
 
   Future<void> fetchDemoAccounts() async {
+    if (!AppConfig.showDemoAccounts) return;
     isDemoLoading.value = true;
     demoError.value = null;
     try {

@@ -1,4 +1,4 @@
-// ignore: deprecated_member_use
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -52,6 +52,7 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showDemoAccounts = AppConfig.showDemoAccounts;
 
     return Scaffold(
       body: SafeArea(
@@ -81,7 +82,7 @@ class _LoginViewState extends State<LoginView> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Industrial Enterprise Management Suite',
+                      'Sales & Inventory Management',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -130,10 +131,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
-                        }
-                        if (!GetUtils.isEmail(value.trim())) {
-                          return 'Please enter a valid email address';
+                          return 'Email is required';
                         }
                         return null;
                       },
@@ -146,7 +144,7 @@ class _LoginViewState extends State<LoginView> {
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(Icons.lock_outline_rounded),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -163,10 +161,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Please enter your password';
-                        }
-                        if (value.length < 4) {
-                          return 'Password must be at least 4 characters';
+                          return 'Password is required';
                         }
                         return null;
                       },
@@ -194,95 +189,97 @@ class _LoginViewState extends State<LoginView> {
                               ),
                       );
                     }),
-                    const SizedBox(height: 36),
-                    const Divider(),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Demo Accounts',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    if (showDemoAccounts) ...[
+                      const SizedBox(height: 36),
+                      const Divider(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Demo Accounts',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tap a role chip below to auto-fill demo credentials:',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tap a role chip below to auto-fill demo credentials:',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Obx(() {
-                      if (_authController.isDemoLoading.value) {
-                        return const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: CircularProgressIndicator(),
-                          ),
-                        );
-                      }
-
-                      final demoErr = _authController.demoError.value;
-                      final accounts = _authController.demoAccounts;
-
-                      if (demoErr != null) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              demoErr,
-                              style: TextStyle(color: theme.colorScheme.error),
+                      const SizedBox(height: 12),
+                      Obx(() {
+                        if (_authController.isDemoLoading.value) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(),
                             ),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: _authController.fetchDemoAccounts,
-                              icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Retry'),
-                            ),
-                          ],
-                        );
-                      }
+                          );
+                        }
 
-                      if (accounts.isEmpty) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('No demo accounts available.'),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: _authController.fetchDemoAccounts,
-                              icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Retry'),
-                            ),
-                          ],
-                        );
-                      }
+                        final demoErr = _authController.demoError.value;
+                        final accounts = _authController.demoAccounts;
 
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: accounts.map((account) {
-                          final color = account.role.color;
-                          return ActionChip(
-                            avatar: CircleAvatar(
-                              backgroundColor: color.withValues(alpha: 0.2),
-                              child: Text(
-                                account.role.displayName[0].toUpperCase(),
-                                style: TextStyle(
-                                  color: color,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                        if (demoErr != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                demoErr,
+                                style: TextStyle(color: theme.colorScheme.error),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: _authController.fetchDemoAccounts,
+                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          );
+                        }
+
+                        if (accounts.isEmpty) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('No demo accounts available.'),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: _authController.fetchDemoAccounts,
+                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: accounts.map((account) {
+                            final color = account.role.color;
+                            return ActionChip(
+                              avatar: CircleAvatar(
+                                backgroundColor: color.withValues(alpha: 0.2),
+                                child: Text(
+                                  account.role.displayName[0].toUpperCase(),
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                            ),
-                            label: Text(
-                              '${account.role.displayName} (${account.name})',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            onPressed: () => _autofillDemoAccount(account),
-                          );
-                        }).toList(),
-                      );
-                    }),
+                              label: Text(
+                                '${account.role.displayName} (${account.name})',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onPressed: () => _autofillDemoAccount(account),
+                            );
+                          }).toList(),
+                        );
+                      }),
+                    ],
                   ],
                 ),
               ),

@@ -102,10 +102,11 @@ class OrderRepository {
     }
   }
 
-  Future<SalesOrder> confirmOrder(int id) async {
+  Future<SalesOrder> confirmOrder(int id, {Map<String, dynamic>? body}) async {
     try {
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
         '/sales-orders/$id/confirm',
+        data: body,
       );
       final data = response.data?['data'];
       if (data is Map<String, dynamic>) {
