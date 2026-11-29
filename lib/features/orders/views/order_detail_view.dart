@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../../collections/views/record_payment_sheet.dart';
 import '../controllers/order_detail_controller.dart';
 import '../controllers/order_list_controller.dart';
@@ -28,6 +30,12 @@ class _OrderDetailViewState extends State<OrderDetailView> {
     super.initState();
     controller = Get.put(OrderDetailController());
     controller.fetchOrderDetails(widget.orderId);
+  }
+
+  bool _canRecordPayments() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canRecordPayments(role);
   }
 
   void _confirmOrder() async {
@@ -451,14 +459,16 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                           label: const Text('Cancel Order'),
                         ),
                       ] else if (isConfirmed) ...[
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700),
-                          onPressed: _openRecordPaymentSheet,
-                          icon: const Icon(Icons.payment_rounded),
-                          label: const Text('Record Payment'),
-                        ),
-                        if (canCancelConfirmed) ...[
+                        if (_canRecordPayments()) ...[
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700),
+                            onPressed: _openRecordPaymentSheet,
+                            icon: const Icon(Icons.payment_rounded),
+                            label: const Text('Record Payment'),
+                          ),
                           const SizedBox(height: 12),
+                        ],
+                        if (canCancelConfirmed) ...[
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                             onPressed: _cancelOrder,

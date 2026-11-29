@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+// NOTE: double is used for display formatting only (NUMERIC(14,2) fits safely in a double) and never for arithmetic.
 String formatMoneyString(String? amountStr) {
   if (amountStr == null || amountStr.trim().isEmpty) return '৳ 0.00';
   final doubleVal = double.tryParse(amountStr.trim());

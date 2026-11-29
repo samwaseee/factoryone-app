@@ -61,6 +61,20 @@ class ModuleItem {
       isBuilt: true,
       description: 'Product catalog, pricing, and reorder levels',
     ),
+    ModuleItem(
+      key: 'transfers',
+      title: 'Stock Transfers',
+      icon: Icons.local_shipping_rounded,
+      isBuilt: true,
+      description: 'Request and manage inventory transfers between warehouses',
+    ),
+    ModuleItem(
+      key: 'approvals',
+      title: 'Approvals',
+      icon: Icons.verified_user_rounded,
+      isBuilt: true,
+      description: 'Review and decide pending operational approvals',
+    ),
   ];
 
   static ModuleItem findByKey(String key) {
@@ -86,6 +100,7 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
   AppRole.warehouse_officer: [
     ModuleItem.findByKey('stock'),
     ModuleItem.findByKey('products'),
+    ModuleItem.findByKey('transfers'),
   ],
   AppRole.manager: [
     ModuleItem.findByKey('customers'),
@@ -93,6 +108,8 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('collections'),
     ModuleItem.findByKey('stock'),
     ModuleItem.findByKey('products'),
+    ModuleItem.findByKey('transfers'),
+    ModuleItem.findByKey('approvals'),
   ],
   AppRole.admin: [
     ModuleItem.findByKey('customers'),
@@ -100,6 +117,8 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('collections'),
     ModuleItem.findByKey('stock'),
     ModuleItem.findByKey('products'),
+    ModuleItem.findByKey('transfers'),
+    ModuleItem.findByKey('approvals'),
   ],
   AppRole.employee: [],
   AppRole.hr_officer: [],

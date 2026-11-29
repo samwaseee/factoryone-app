@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 
 import 'app_routes.dart';
 import 'core/constants/role_modules.dart';
+import 'features/approvals/bindings/approval_binding.dart';
+import 'features/approvals/views/approval_inbox_view.dart';
 import 'features/auth/bindings/auth_binding.dart';
 import 'features/auth/bindings/splash_binding.dart';
 import 'features/auth/views/login_view.dart';
@@ -17,6 +19,8 @@ import 'features/customers/views/customer_list_view.dart';
 import 'features/dashboard/bindings/dashboard_binding.dart';
 import 'features/dashboard/views/coming_soon_view.dart';
 import 'features/dashboard/views/dashboard_view.dart';
+import 'features/notifications/bindings/notification_binding.dart';
+import 'features/notifications/views/notification_view.dart';
 import 'features/orders/bindings/order_binding.dart';
 import 'features/orders/views/order_list_view.dart';
 import 'features/products/bindings/product_binding.dart';
@@ -24,6 +28,8 @@ import 'features/products/views/product_list_view.dart';
 import 'features/stock/bindings/stock_binding.dart';
 import 'features/stock/views/stock_movements_view.dart';
 import 'features/stock/views/stock_view.dart';
+import 'features/transfers/bindings/transfer_binding.dart';
+import 'features/transfers/views/transfer_list_view.dart';
 
 abstract final class AppPages {
   static final pages = <GetPage<dynamic>>[
@@ -48,6 +54,9 @@ abstract final class AppPages {
         CollectionBinding(),
         AvailabilityBinding(),
         ProductBinding(),
+        TransferBinding(),
+        ApprovalBinding(),
+        NotificationBinding(),
       ],
     ),
     GetPage<void>(
@@ -84,6 +93,21 @@ abstract final class AppPages {
       name: AppRoutes.products,
       page: () => const ProductListView(),
       binding: ProductBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.transfers,
+      page: () => const TransferListView(),
+      binding: TransferBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.approvals,
+      page: () => const ApprovalInboxView(),
+      binding: ApprovalBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.notifications,
+      page: () => const NotificationView(),
+      binding: NotificationBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.comingSoon,

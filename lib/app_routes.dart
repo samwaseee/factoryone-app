@@ -9,5 +9,8 @@ abstract final class AppRoutes {
   static const collections = '/collections';
   static const availability = '/availability';
   static const products = '/products';
+  static const transfers = '/transfers';
+  static const approvals = '/approvals';
+  static const notifications = '/notifications';
   static const comingSoon = '/coming-soon';
 }

@@ -18,6 +18,7 @@ class DashboardView extends GetView<DashboardController> {
       final user = controller.currentUser;
       final role = controller.currentRole;
       final modules = controller.accessibleModules;
+      final unreadCount = controller.notificationController.unreadCount.value;
 
       return Scaffold(
         appBar: AppBar(
@@ -38,6 +39,42 @@ class DashboardView extends GetView<DashboardController> {
             ],
           ),
           actions: [
+            // Notifications Bell with Badge
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.notifications_outlined),
+                  tooltip: 'Notifications',
+                  onPressed: controller.openNotifications,
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Text(
+                        unreadCount > 99 ? '99+' : unreadCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             Container(
               margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -175,6 +212,8 @@ class DashboardView extends GetView<DashboardController> {
 
   Widget _buildModuleCard(BuildContext context, ModuleItem module) {
     final theme = Theme.of(context);
+    final isApprovals = module.key == 'approvals';
+    final pendingApprovalsCount = controller.pendingApprovalsCount.value;
 
     return Card(
       elevation: 1,
@@ -208,7 +247,23 @@ class DashboardView extends GetView<DashboardController> {
                       size: 26,
                     ),
                   ),
-                  if (!module.isBuilt)
+                  if (isApprovals && pendingApprovalsCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        pendingApprovalsCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    )
+                  else if (!module.isBuilt)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
