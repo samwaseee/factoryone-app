@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/payment_request.dart';
 import 'open_order.dart';
 
 Map<String, dynamic> buildReceiptPayload({
@@ -7,9 +8,10 @@ Map<String, dynamic> buildReceiptPayload({
   required String method,
   String? reference,
   String? note,
+  String? requestId,
 }) {
   final payload = <String, dynamic>{
-    'amount': amount.trim(),
+    'amount': normalizePaymentAmount(amount),
     'method': method,
   };
   if (reference != null && reference.trim().isNotEmpty) {
@@ -17,6 +19,9 @@ Map<String, dynamic> buildReceiptPayload({
   }
   if (note != null && note.trim().isNotEmpty) {
     payload['note'] = note.trim();
+  }
+  if (requestId != null) {
+    payload['request_id'] = requestId;
   }
   return payload;
 }

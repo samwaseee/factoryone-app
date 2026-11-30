@@ -2,15 +2,21 @@ import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/current_payment_user.dart';
+import '../../../core/utils/payment_request.dart';
 import '../../availability/models/stock_availability.dart';
 import '../models/payment.dart';
 import '../models/sales_order.dart';
 
 class OrderRepository {
-  OrderRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient.instance;
+  OrderRepository({
+    ApiClient? apiClient,
+    String Function()? userIdProvider,
+  })  : _apiClient = apiClient ?? ApiClient.instance,
+        _userIdProvider = userIdProvider ?? currentPaymentUserId;
 
   final ApiClient _apiClient;
+  final String Function() _userIdProvider;
 
   Future<SalesOrderPaginatedResponse> getOrders({
     String? status,
@@ -143,13 +149,27 @@ class OrderRepository {
     required String method,
     String? reference,
   }) async {
+    final canonicalAmount = normalizePaymentAmount(amount);
+    final sentReference = reference?.trim() ?? '';
+    final key = PaymentRequestKey(
+      userId: _userIdProvider(),
+      operation: 'order_payment',
+      targetId: orderId.toString(),
+      amount: canonicalAmount,
+      method: method,
+      reference: sentReference,
+    );
+    final requestId = PendingPaymentRequestStore.instance.getOrCreate(key);
+
+    Object? failure;
     try {
       final payload = <String, dynamic>{
-        'amount': amount.trim(),
+        'amount': canonicalAmount,
         'method': method,
+        'request_id': requestId,
       };
-      if (reference != null && reference.trim().isNotEmpty) {
-        payload['reference'] = reference.trim();
+      if (sentReference.isNotEmpty) {
+        payload['reference'] = sentReference;
       }
 
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
@@ -162,9 +182,15 @@ class OrderRepository {
       }
       throw const ApiException(message: 'Failed to parse payment response');
     } on DioException catch (e) {
+      failure = e;
       throw ApiException.fromDioException(e);
     } catch (e) {
+      failure = e;
       throw ApiException.fromDioException(e);
+    } finally {
+      if (failure == null || !shouldRetainPendingPaymentRequest(failure)) {
+        PendingPaymentRequestStore.instance.resolve(key);
+      }
     }
   }
 
