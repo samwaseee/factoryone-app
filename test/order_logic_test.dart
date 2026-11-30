@@ -3,11 +3,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:factoryone/core/widgets/money_text.dart';
 import 'package:factoryone/features/availability/models/stock_availability.dart';
 import 'package:factoryone/features/orders/controllers/create_order_controller.dart';
+import 'package:factoryone/features/orders/controllers/order_detail_controller.dart';
 import 'package:factoryone/features/orders/models/order_payment_payload.dart';
 import 'package:factoryone/features/stock/models/stock_movement.dart';
 
 void main() {
   group('Order & Stock Logic Tests', () {
+    test('OrderDetailController.isItemShort compares quantities with Decimal precision', () {
+      final controller = OrderDetailController();
+      controller.lineAvailability[1] = const StockAvailability(
+        warehouseId: 1,
+        warehouseName: 'Main',
+        productId: 1,
+        sku: 'TMT-10',
+        productName: 'TMT Bar',
+        unit: 'tonne',
+        unitPrice: '95000.00',
+        availableQuantity: '12.000',
+        availabilityStatus: 'in_stock',
+      );
+
+      // Equal values: 12.000 requested vs 12.000 available -> not short
+      expect(controller.isItemShort(1, '12.000'), isFalse);
+
+      // Slightly over available: 12.0001 requested vs 12.000 available -> short
+      expect(controller.isItemShort(1, '12.0001'), isTrue);
+
+      // Less than available: 11.9999 requested vs 12.000 available -> not short
+      expect(controller.isItemShort(1, '11.9999'), isFalse);
+    });
+
     test('DraftOrderItem shortage logic with decimal precision', () {
       const avail = StockAvailability(
         warehouseId: 1,
