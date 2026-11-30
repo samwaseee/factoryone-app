@@ -64,6 +64,16 @@ class CollectionsView extends GetView<CollectionsController> {
                       ),
                     ),
                   ],
+                  if (payment.receiptNo?.isNotEmpty == true) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Receipt: ${payment.receiptNo}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
                   if (payment.receivedByName != null) ...[
                     const SizedBox(height: 2),
                     Text(

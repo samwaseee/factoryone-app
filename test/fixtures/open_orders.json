@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": 41,
+        "order_no": "SO-000041",
+        "confirmed_at": "2026-11-01T10:00:00.000Z",
+        "total_amount": "95000.00",
+        "paid_amount": "0.00",
+        "outstanding_amount": "95000.00"
+      },
+      {
+        "id": 42,
+        "order_no": "SO-000042",
+        "confirmed_at": "2026-11-02T10:00:00.000Z",
+        "total_amount": "95000.00",
+        "paid_amount": "0.00",
+        "outstanding_amount": "95000.00"
+      }
+    ],
+    "total_outstanding": "190000.00"
+  }
+}

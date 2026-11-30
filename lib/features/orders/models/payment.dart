@@ -6,6 +6,7 @@ class Payment {
     required this.amount,
     required this.method,
     this.reference,
+    this.receiptNo,
     this.receivedBy,
     this.receivedAt,
     this.customerName,
@@ -21,6 +22,7 @@ class Payment {
   final String amount; // decimal string
   final String method; // cash, bank, mobile
   final String? reference;
+  final String? receiptNo;
   final int? receivedBy;
   final String? receivedAt;
   final String? customerName;
@@ -37,13 +39,14 @@ class Payment {
       amount: (json['amount'] ?? '0.00').toString(),
       method: (json['method'] ?? 'cash').toString(),
       reference: json['reference']?.toString(),
+      receiptNo: json['receipt_no']?.toString(),
       receivedBy: (json['received_by'] as num? ?? json['receivedBy'] as num?)?.toInt(),
       receivedAt: json['received_at']?.toString() ?? json['receivedAt']?.toString(),
       customerName: json['customer_name']?.toString() ?? json['customerName']?.toString(),
       orderNo: json['order_no']?.toString() ?? json['orderNo']?.toString(),
       receivedByName: json['received_by_name']?.toString() ?? json['receivedByName']?.toString(),
-      paidAmount: json['paid_amount']?.toString() ?? json['paidAmount']?.toString(),
-      outstandingAmount: json['outstanding_amount']?.toString() ?? json['outstandingAmount']?.toString(),
+      paidAmount: (json['paid_amount'] ?? json['paidAmount'])?.toString(),
+      outstandingAmount: (json['outstanding_amount'] ?? json['outstandingAmount'])?.toString(),
     );
   }
 
@@ -54,6 +57,7 @@ class Payment {
         'amount': amount,
         'method': method,
         'reference': reference,
+        if (receiptNo != null) 'receipt_no': receiptNo,
         'received_by': receivedBy,
         'received_at': receivedAt,
         'customer_name': customerName,

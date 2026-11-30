@@ -4,6 +4,7 @@ class CustomerLedgerItem {
     required this.eventType,
     required this.eventId,
     this.reference,
+    this.receiptNo,
     required this.amount,
     required this.balance,
   });
@@ -12,6 +13,7 @@ class CustomerLedgerItem {
   final String eventType; // "order", "payment"
   final int eventId;
   final String? reference;
+  final String? receiptNo;
   final String amount; // decimal string
   final String balance; // decimal string
 
@@ -21,6 +23,7 @@ class CustomerLedgerItem {
       eventType: (json['event_type'] ?? json['eventType'] ?? '').toString(),
       eventId: (json['event_id'] as num? ?? json['eventId'] as num? ?? 0).toInt(),
       reference: json['reference']?.toString(),
+      receiptNo: json['receipt_no']?.toString(),
       amount: (json['amount'] ?? '0.00').toString(),
       balance: (json['balance'] ?? '0.00').toString(),
     );
@@ -31,6 +34,7 @@ class CustomerLedgerItem {
         'event_type': eventType,
         'event_id': eventId,
         'reference': reference,
+        if (receiptNo != null) 'receipt_no': receiptNo,
         'amount': amount,
         'balance': balance,
       };

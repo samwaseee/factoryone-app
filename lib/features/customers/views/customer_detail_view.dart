@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -5,6 +6,8 @@ import 'package:get/get.dart';
 import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../collections/controllers/collections_controller.dart';
+import '../../collections/views/receive_payment_sheet.dart';
 import '../controllers/customer_detail_controller.dart';
 import '../controllers/customer_list_controller.dart';
 import '../models/customer.dart';
@@ -36,6 +39,30 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
     final authController = Get.find<AuthController>();
     final role = authController.currentUser.value?.role;
     return role != null && Permissions.canManageCustomers(role);
+  }
+
+  bool _canRecordPayments() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canRecordPayments(role);
+  }
+
+  void _openReceivePayment(Customer cust) {
+    showReceivePaymentSheet(
+      context,
+      customerId: cust.id,
+      customerName: cust.name,
+      initialOutstanding: cust.outstanding ?? '0.00',
+      onSuccess: (result) {
+        controller.fetchCustomerDetails(widget.customerId);
+        if (Get.isRegistered<CustomerListController>()) {
+          Get.find<CustomerListController>().refreshList();
+        }
+        if (Get.isRegistered<CollectionsController>()) {
+          Get.find<CollectionsController>().refreshList();
+        }
+      },
+    );
   }
 
   @override
@@ -90,6 +117,7 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
         }
 
         final ledgerList = controller.ledgerItems;
+        final outDec = Decimal.tryParse(cust.outstanding ?? '0.00') ?? Decimal.zero;
 
         return RefreshIndicator(
           onRefresh: controller.refreshDetails,
@@ -218,6 +246,18 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                   color: Colors.deepOrange,
                   icon: Icons.account_balance_wallet_outlined,
                   isFullWidth: true,
+                  action: (_canRecordPayments() && outDec > Decimal.zero)
+                      ? FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.deepOrange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          ),
+                          onPressed: () => _openReceivePayment(cust),
+                          icon: const Icon(Icons.payment_rounded, size: 16),
+                          label: const Text('Receive Payment'),
+                        )
+                      : null,
                 ),
 
                 const SizedBox(height: 28),
@@ -281,6 +321,16 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                            if (item.receiptNo?.isNotEmpty == true) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Receipt: ${item.receiptNo}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             const Divider(height: 1),
                             const SizedBox(height: 8),
@@ -369,6 +419,7 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
     required Color color,
     required IconData icon,
     bool isFullWidth = false,
+    Widget? action,
   }) {
     final theme = Theme.of(context);
     return AppCard(
@@ -390,6 +441,7 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                   ),
                 ),
               ),
+              ?action,
             ],
           ),
           const SizedBox(height: 8),
