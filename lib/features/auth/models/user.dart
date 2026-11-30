@@ -26,12 +26,12 @@ class User {
     }
 
     return User(
-      id: (json['id'] ?? json['_id'] ?? '').toString(),
+      id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       role: role,
-      departmentId: (json['departmentId'] ?? json['department_id'])?.toString(),
-      managerId: (json['managerId'] ?? json['manager_id'])?.toString(),
+      departmentId: json['department_id']?.toString(),
+      managerId: json['manager_id']?.toString(),
     );
   }
 
