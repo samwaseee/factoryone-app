@@ -25,19 +25,22 @@ class AuthRepository {
         },
       );
 
-      final data = response.data;
-      if (data == null) {
+      final resData = response.data;
+      if (resData == null) {
         throw const ApiException(message: 'Empty response received from server');
       }
 
-      final token = (data['token'] ?? data['accessToken'] ?? data['data']?['token'])?.toString();
-      if (token != null && token.isNotEmpty) {
-        await _tokenStorage.writeToken(token);
-      }
+      final data = resData['data'];
+      if (data is Map<String, dynamic>) {
+        final token = data['token']?.toString();
+        if (token != null && token.isNotEmpty) {
+          await _tokenStorage.writeToken(token);
+        }
 
-      final userData = data['user'] ?? data['data']?['user'] ?? data;
-      if (userData is Map<String, dynamic>) {
-        return User.fromJson(userData);
+        final userData = data['user'];
+        if (userData is Map<String, dynamic>) {
+          return User.fromJson(userData);
+        }
       }
       throw const ApiException(message: 'User data missing in login response');
     } on DioException catch (e) {
@@ -50,11 +53,11 @@ class AuthRepository {
   Future<User> me() async {
     try {
       final response = await _apiClient.dio.get<Map<String, dynamic>>('/auth/me');
-      final data = response.data;
-      if (data == null) {
+      final resData = response.data;
+      if (resData == null) {
         throw const ApiException(message: 'Empty user data payload');
       }
-      final userData = data['user'] ?? data['data'] ?? data;
+      final userData = resData['data'];
       if (userData is Map<String, dynamic>) {
         return User.fromJson(userData);
       }

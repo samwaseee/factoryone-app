@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -92,8 +93,8 @@ class OrderDetailController extends GetxController {
     final avail = lineAvailability[productId];
     if (avail == null) return false;
     try {
-      final req = double.parse(requestedQty);
-      final av = double.parse(avail.availableQuantity);
+      final req = Decimal.parse(requestedQty);
+      final av = Decimal.parse(avail.availableQuantity);
       return req > av;
     } catch (_) {
       return false;

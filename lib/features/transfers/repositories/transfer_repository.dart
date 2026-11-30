@@ -29,7 +29,6 @@ class TransferRepository {
 
   Future<StockTransferPaginatedResponse> getStockTransfers({
     String? status,
-    int? warehouseId,
     int page = 1,
     int limit = 20,
   }) async {
@@ -39,7 +38,6 @@ class TransferRepository {
         'limit': limit,
       };
       if (status != null && status != 'all') query['status'] = status;
-      if (warehouseId != null) query['warehouse_id'] = warehouseId;
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/stock-transfers',

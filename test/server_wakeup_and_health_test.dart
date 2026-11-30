@@ -229,20 +229,16 @@ void main() {
   });
 
   group('AppConfig resolution rules', () {
-    test('release + empty env = missing and no localhost fallback', () {
-      final url = resolveApiBaseUrl(isRelease: true, envValue: '');
-      expect(url, isEmpty);
-
-      final missing = url.trim().isEmpty;
-      expect(missing, isTrue);
-    });
-
-    test('debug + empty env = 10.0.2.2 fallback for android, localhost for non-android', () {
-      final androidUrl = resolveApiBaseUrl(isRelease: false, envValue: '', isAndroid: true);
-      expect(androidUrl, 'http://10.0.2.2:3000/api/v1');
-
-      final webUrl = resolveApiBaseUrl(isRelease: false, envValue: '', isAndroid: false);
-      expect(webUrl, 'http://localhost:3000/api/v1');
+    test('empty or whitespace env falls back to the Render backend in debug and release', () {
+      for (final isRelease in [true, false]) {
+        for (final env in ['', '   ']) {
+          expect(
+            resolveApiBaseUrl(isRelease: isRelease, envValue: env),
+            kDefaultApiBaseUrl,
+          );
+        }
+      }
+      expect(kDefaultApiBaseUrl, 'https://factoryone-backend.onrender.com/api/v1');
     });
 
     test('explicit env value always wins in both debug and release', () {

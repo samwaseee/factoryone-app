@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 const String kDemoPassword = 'Demo@123';
+const String kDefaultApiBaseUrl = 'https://factoryone-backend.onrender.com/api/v1';
 
-/// Pure function to resolve apiBaseUrl given release mode, platform info, and environment value.
+/// Resolves the API base URL. An explicit --dart-define always wins;
+/// otherwise the deployed backend is used in both debug and release.
 String resolveApiBaseUrl({
   required bool isRelease,
   required String envValue,
@@ -10,12 +12,7 @@ String resolveApiBaseUrl({
 }) {
   final trimmed = envValue.trim();
   if (trimmed.isNotEmpty) return trimmed;
-  if (isRelease) return '';
-
-  if (isAndroid) {
-    return 'http://10.0.2.2:3000/api/v1';
-  }
-  return 'http://localhost:3000/api/v1';
+  return kDefaultApiBaseUrl;
 }
 
 /// Pure function to determine whether demo accounts should be shown.
@@ -30,17 +27,16 @@ bool resolveShowDemoAccounts({
 
 abstract final class AppConfig {
   static String get apiBaseUrl => resolveApiBaseUrl(
-        isRelease: kReleaseMode,
-        envValue: const String.fromEnvironment('API_BASE_URL'),
-        isAndroid: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-      );
+    isRelease: kReleaseMode,
+    envValue: const String.fromEnvironment('API_BASE_URL'),
+    isAndroid: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+  );
 
   static bool get isApiBaseUrlMissing => apiBaseUrl.trim().isEmpty;
 
   static bool get showDemoAccounts => resolveShowDemoAccounts(
-        isRelease: kReleaseMode,
-        baseUrl: apiBaseUrl,
-        envValue: const String.fromEnvironment('API_BASE_URL'),
-      );
+    isRelease: kReleaseMode,
+    baseUrl: apiBaseUrl,
+    envValue: const String.fromEnvironment('API_BASE_URL'),
+  );
 }
-
