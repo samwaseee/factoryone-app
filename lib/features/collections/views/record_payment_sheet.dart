@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/payment_request.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../orders/models/payment.dart';
@@ -87,9 +88,12 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
       }
     } catch (e) {
       final apiEx = ApiException.fromDioException(e);
+      final message = isUnconfirmedPaymentFailure(apiEx)
+          ? unconfirmedPaymentMessage
+          : apiEx.message;
       if (mounted) {
         setState(() {
-          _errorMessage = apiEx.message;
+          _errorMessage = message;
           _isSubmitting = false;
         });
       }

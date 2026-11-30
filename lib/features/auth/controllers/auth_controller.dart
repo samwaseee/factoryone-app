@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../app_routes.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/constants/app_config.dart';
+import '../../../core/utils/payment_request.dart';
 import '../../../core/utils/server_wakeup.dart';
 import '../models/user.dart';
 import '../repositories/auth_repository.dart';
@@ -101,6 +102,7 @@ class AuthController extends GetxController {
     try {
       await _repository.logout();
     } finally {
+      PendingPaymentRequestStore.instance.clearAll();
       currentUser.value = null;
       isLoading.value = false;
       Get.offAllNamed<void>(AppRoutes.login);

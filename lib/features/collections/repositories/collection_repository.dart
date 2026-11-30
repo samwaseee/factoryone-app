@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/current_payment_user.dart';
+import '../../../core/utils/payment_request.dart';
 import '../../orders/models/payment.dart';
 import '../models/customer_ledger_item.dart';
 import '../models/open_order.dart';
@@ -9,10 +11,14 @@ import '../models/receipt.dart';
 import '../models/receipt_payload.dart';
 
 class CollectionRepository {
-  CollectionRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient.instance;
+  CollectionRepository({
+    ApiClient? apiClient,
+    String Function()? userIdProvider,
+  })  : _apiClient = apiClient ?? ApiClient.instance,
+        _userIdProvider = userIdProvider ?? currentPaymentUserId;
 
   final ApiClient _apiClient;
+  final String Function() _userIdProvider;
 
   Future<PaymentPaginatedResponse> getPayments({
     int? customerId,
@@ -121,12 +127,26 @@ class CollectionRepository {
     String? reference,
     String? note,
   }) async {
+    final canonicalAmount = normalizePaymentAmount(amount);
+    final sentReference = reference?.trim() ?? '';
+    final key = PaymentRequestKey(
+      userId: _userIdProvider(),
+      operation: 'receipt',
+      targetId: customerId.toString(),
+      amount: canonicalAmount,
+      method: method,
+      reference: sentReference,
+    );
+    final requestId = PendingPaymentRequestStore.instance.getOrCreate(key);
+
+    Object? failure;
     try {
       final payload = buildReceiptPayload(
-        amount: amount,
+        amount: canonicalAmount,
         method: method,
         reference: reference,
         note: note,
+        requestId: requestId,
       );
 
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
@@ -139,9 +159,15 @@ class CollectionRepository {
       }
       throw const ApiException(message: 'Invalid receipt response format');
     } on DioException catch (e) {
+      failure = e;
       throw ApiException.fromDioException(e);
     } catch (e) {
+      failure = e;
       throw ApiException.fromDioException(e);
+    } finally {
+      if (failure == null || !shouldRetainPendingPaymentRequest(failure)) {
+        PendingPaymentRequestStore.instance.resolve(key);
+      }
     }
   }
 }

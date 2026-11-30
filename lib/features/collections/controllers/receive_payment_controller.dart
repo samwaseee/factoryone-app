@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/utils/payment_request.dart';
 import '../../customers/controllers/customer_list_controller.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../models/open_order.dart';
@@ -82,7 +83,11 @@ class ReceivePaymentController extends GetxController {
       return result;
     } catch (e) {
       final apiEx = ApiException.fromDioException(e);
-      if (apiEx.statusCode == 409 && apiEx.data is Map<String, dynamic>) {
+      if (isUnconfirmedPaymentFailure(apiEx)) {
+        errorMessage.value = unconfirmedPaymentMessage;
+      } else if (isRequestIdConflict(apiEx)) {
+        errorMessage.value = apiEx.message;
+      } else if (apiEx.statusCode == 409 && apiEx.data is Map<String, dynamic>) {
         final data = apiEx.data as Map<String, dynamic>;
         conflictOpenBalance.value = data['open_balance']?.toString();
         conflictRequested.value = data['requested']?.toString();
