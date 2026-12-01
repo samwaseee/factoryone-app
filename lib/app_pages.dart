@@ -19,6 +19,8 @@ import 'features/customers/views/customer_list_view.dart';
 import 'features/dashboard/bindings/dashboard_binding.dart';
 import 'features/dashboard/views/coming_soon_view.dart';
 import 'features/dashboard/views/dashboard_view.dart';
+import 'features/leave/bindings/leave_binding.dart';
+import 'features/leave/views/leave_view.dart';
 import 'features/notifications/bindings/notification_binding.dart';
 import 'features/notifications/views/notification_view.dart';
 import 'features/orders/bindings/order_binding.dart';
@@ -57,6 +59,7 @@ abstract final class AppPages {
         TransferBinding(),
         ApprovalBinding(),
         NotificationBinding(),
+        LeaveBinding(),
       ],
     ),
     GetPage<void>(
@@ -108,6 +111,11 @@ abstract final class AppPages {
       name: AppRoutes.notifications,
       page: () => const NotificationView(),
       binding: NotificationBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.leave,
+      page: () => const LeaveView(),
+      binding: LeaveBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.comingSoon,

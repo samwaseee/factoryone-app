@@ -36,7 +36,11 @@ class Permissions {
   }
 
   static bool canDecideApprovals(AppRole role) {
-    return role == AppRole.manager || role == AppRole.admin;
+    return role == AppRole.manager || role == AppRole.admin || role == AppRole.hr_officer;
+  }
+
+  static bool canRequestLeave(AppRole role) {
+    return true; // All authenticated employees can request leave
   }
 
   static bool canCancelTransfer(String? userId, int requestedBy, String status) {

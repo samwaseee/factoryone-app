@@ -40,12 +40,12 @@ void main() {
         expect(roleModules.containsKey(role), isTrue);
       }
 
-      expect(roleModules[AppRole.sales_officer]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'availability']));
-      expect(roleModules[AppRole.warehouse_officer]!.map((m) => m.key), equals(['stock', 'products', 'transfers']));
-      expect(roleModules[AppRole.manager]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']));
-      expect(roleModules[AppRole.admin]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']));
-      expect(roleModules[AppRole.employee], isEmpty);
-      expect(roleModules[AppRole.hr_officer], isEmpty);
+      expect(roleModules[AppRole.sales_officer]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'availability', 'leave']));
+      expect(roleModules[AppRole.warehouse_officer]!.map((m) => m.key), equals(['stock', 'products', 'transfers', 'leave']));
+      expect(roleModules[AppRole.manager]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']));
+      expect(roleModules[AppRole.admin]!.map((m) => m.key), equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']));
+      expect(roleModules[AppRole.employee]!.map((m) => m.key), equals(['leave']));
+      expect(roleModules[AppRole.hr_officer]!.map((m) => m.key), equals(['approvals', 'leave']));
       expect(roleModules[AppRole.transporter], isEmpty);
     });
   });
