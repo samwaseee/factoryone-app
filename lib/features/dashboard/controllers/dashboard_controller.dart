@@ -68,6 +68,17 @@ class DashboardController extends GetxController {
 
   List<ModuleItem> get accessibleModules => roleModules[currentRole] ?? [];
 
+  bool get canViewCustomers => accessibleModules.any((m) => m.key == 'customers');
+
+  Future<void> openCustomersWithDues() async {
+    if (!canViewCustomers) return;
+    await Get.toNamed<void>(
+      AppRoutes.customers,
+      arguments: {'hasDues': true, 'sort': 'dues'},
+    );
+    await refreshDashboard();
+  }
+
   void openModule(ModuleItem module) async {
     switch (module.key) {
       case 'customers':

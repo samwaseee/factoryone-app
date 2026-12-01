@@ -228,29 +228,7 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                         value: cust.address ?? 'Not specified',
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.credit_card_outlined,
-                            size: 18,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          Text(
-                            'Credit Limit: ',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          MoneyText(
-                            amount: cust.creditLimit,
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ],
-                      ),
+                      _buildDuesOverview(context, cust),
                     ],
                   ),
                 ),
@@ -455,6 +433,72 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildDuesOverview(BuildContext context, Customer cust) {
+    final theme = Theme.of(context);
+    final outstanding = cust.outstanding;
+    final myOutstanding = cust.myOutstanding;
+    final hasBoth = outstanding != null && myOutstanding != null;
+    final differs = hasBoth &&
+        (Decimal.tryParse(outstanding.trim()) ?? Decimal.zero) !=
+            (Decimal.tryParse(myOutstanding.trim()) ?? Decimal.zero);
+    final primaryLabel = differs ? 'Yours' : 'Amount Due';
+    final primaryAmount = myOutstanding ?? outstanding ?? '0.00';
+    final available = cust.availableCredit;
+    final availableDec = available == null ? null : Decimal.tryParse(available.trim());
+    final isOverLimit = availableDec != null && availableDec < Decimal.zero;
+
+    Widget row(String label, String? amount, {Color? color, bool primary = false, IconData? icon}) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (icon != null)
+              Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+            Text(
+              '$label:',
+              style: (primary ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall)?.copyWith(
+                color: primary ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                fontWeight: primary ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+            MoneyText(
+              amount: amount ?? '—',
+              fontSize: primary ? 18 : 14,
+              fontWeight: primary ? FontWeight.bold : FontWeight.w600,
+              color: color,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row(primaryLabel, primaryAmount, color: Colors.deepOrange, primary: true, icon: Icons.account_balance_wallet_outlined),
+        if (differs) row('Total', outstanding, color: Colors.deepOrange),
+        row('Available Credit', available, color: isOverLimit ? Colors.red.shade700 : theme.colorScheme.primary),
+        if (isOverLimit)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 16, color: Colors.red.shade700),
+                Text('Over limit by', style: theme.textTheme.bodySmall?.copyWith(color: Colors.red.shade700, fontWeight: FontWeight.w600)),
+                MoneyText(amount: availableDec.abs().toString(), fontSize: 13, fontWeight: FontWeight.w700, color: Colors.red.shade700),
+              ],
+            ),
+          ),
+        row('Credit Limit', cust.creditLimit, icon: Icons.credit_card_outlined),
       ],
     );
   }

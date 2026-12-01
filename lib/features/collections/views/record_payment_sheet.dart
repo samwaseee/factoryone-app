@@ -6,6 +6,8 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/utils/payment_request.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../customers/controllers/customer_list_controller.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../orders/models/payment.dart';
 import '../../orders/repositories/order_repository.dart';
 
@@ -76,6 +78,12 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
 
       if (mounted) {
         Get.back();
+        if (Get.isRegistered<CustomerListController>()) {
+          Get.find<CustomerListController>().refreshList();
+        }
+        if (Get.isRegistered<DashboardController>()) {
+          Get.find<DashboardController>().refreshDashboard();
+        }
         widget.onSuccess?.call(payment);
         Get.snackbar(
           'Payment Recorded',

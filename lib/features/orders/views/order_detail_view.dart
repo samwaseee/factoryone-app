@@ -9,6 +9,8 @@ import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../collections/views/record_payment_sheet.dart';
+import '../../customers/controllers/customer_list_controller.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
 import '../controllers/order_detail_controller.dart';
 import '../controllers/order_list_controller.dart';
 import '../models/order_payment_payload.dart';
@@ -55,6 +57,12 @@ class _OrderDetailViewState extends State<OrderDetailView> {
           if (apiEx == null) {
             if (Get.isRegistered<OrderListController>()) {
               Get.find<OrderListController>().refreshList();
+            }
+            if (Get.isRegistered<CustomerListController>()) {
+              Get.find<CustomerListController>().refreshList();
+            }
+            if (Get.isRegistered<DashboardController>()) {
+              Get.find<DashboardController>().refreshDashboard();
             }
           }
           if (apiEx != null && mounted) {

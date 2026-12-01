@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -10,8 +11,31 @@ import '../models/customer.dart';
 import 'customer_detail_view.dart';
 import 'customer_form_view.dart';
 
-class CustomerListView extends GetView<CustomerListController> {
+class CustomerListView extends StatefulWidget {
   const CustomerListView({super.key});
+
+  @override
+  State<CustomerListView> createState() => _CustomerListViewState();
+}
+
+class _CustomerListViewState extends State<CustomerListView> {
+  CustomerListController get controller => Get.find<CustomerListController>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = Get.arguments;
+      if (args is Map) {
+        final hasDues = args['hasDues'] == true || args['has_dues'] == true;
+        final sort = args['sort']?.toString();
+        controller.applyFilters(
+          hasDues: hasDues ? true : null,
+          sort: sort == 'dues' || sort == 'name' ? sort : null,
+        );
+      }
+    });
+  }
 
   bool _canManageCustomers() {
     final authController = Get.find<AuthController>();
@@ -30,12 +54,44 @@ class CustomerListView extends GetView<CustomerListController> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: SearchField(
-              hintText: 'Search customers by name...',
+              hintText: 'Search by name or phone',
               onChanged: controller.onSearch,
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Obx(() {
+              final hasDues = controller.hasDuesOnly.value;
+              final sort = controller.sortBy.value;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilterChip(
+                    key: const Key('customers-has-dues-filter'),
+                    label: const Text('Has dues'),
+                    selected: hasDues,
+                    onSelected: controller.setHasDues,
+                  ),
+                  ChoiceChip(
+                    label: const Text('Name'),
+                    selected: sort == 'name',
+                    onSelected: (_) => controller.setSort('name'),
+                  ),
+                  ChoiceChip(
+                    key: const Key('customers-sort-dues'),
+                    label: const Text('Highest due'),
+                    selected: sort == 'dues',
+                    onSelected: (_) => controller.setSort('dues'),
+                  ),
+                ],
+              );
+            }),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: Obx(() {
               return PagedList<Customer>(
@@ -125,22 +181,7 @@ class CustomerListView extends GetView<CustomerListController> {
                         const SizedBox(height: 12),
                         const Divider(height: 1),
                         const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Credit Limit',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                            MoneyText(
-                              amount: customer.creditLimit,
-                              fontSize: 13,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ],
-                        ),
+                        _buildDueSummary(context, customer),
                       ],
                     ),
                   );
@@ -164,6 +205,86 @@ class CustomerListView extends GetView<CustomerListController> {
               label: const Text('Add Customer'),
             )
           : null,
+    );
+  }
+
+  Widget _buildDueSummary(BuildContext context, Customer customer) {
+    final theme = Theme.of(context);
+    final outstanding = customer.outstanding;
+    final myOutstanding = customer.myOutstanding;
+    final hasBoth = outstanding != null && myOutstanding != null;
+    final differs = hasBoth &&
+        (Decimal.tryParse(outstanding.trim()) ?? Decimal.zero) !=
+            (Decimal.tryParse(myOutstanding.trim()) ?? Decimal.zero);
+
+    final primaryLabel = differs ? 'Yours' : 'Amount Due';
+    final primaryAmount = myOutstanding ?? outstanding ?? '0.00';
+
+    final available = customer.availableCredit;
+    final availableDec = available == null ? null : Decimal.tryParse(available.trim());
+    final isOverLimit = availableDec != null && availableDec < Decimal.zero;
+    final overLimitAmount = isOverLimit ? (availableDec.abs()).toString() : null;
+
+    Widget moneyRow(String label, String amount, {Color? color, bool primary = false}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              label,
+              style: (primary ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall)?.copyWith(
+                color: primary ? theme.colorScheme.onSurface : theme.colorScheme.outline,
+                fontWeight: primary ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+            MoneyText(
+              amount: amount,
+              fontSize: primary ? 16 : 13,
+              fontWeight: primary ? FontWeight.bold : FontWeight.w600,
+              color: color,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        moneyRow(primaryLabel, primaryAmount, color: Colors.deepOrange, primary: true),
+        if (differs) moneyRow('Total', outstanding, color: Colors.deepOrange),
+        moneyRow('Available Credit', available ?? '—',
+            color: isOverLimit ? Colors.red.shade700 : theme.colorScheme.primary),
+        if (isOverLimit)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 16, color: Colors.red.shade700),
+                Text(
+                  'Over limit by',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.red.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                MoneyText(
+                  amount: overLimitAmount,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.red.shade700,
+                ),
+              ],
+            ),
+          ),
+        moneyRow('Credit Limit', customer.creditLimit, color: theme.colorScheme.onSurfaceVariant),
+      ],
     );
   }
 }
