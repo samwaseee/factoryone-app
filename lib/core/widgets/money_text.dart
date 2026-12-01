@@ -8,10 +8,32 @@ String formatMoneyString(String? amountStr) {
   final doubleVal = double.tryParse(amountStr.trim());
   if (doubleVal == null) return '৳ $amountStr';
   final formatter = NumberFormat.currency(
+    locale: 'en_US',
     symbol: '৳ ',
     decimalDigits: 2,
   );
   return formatter.format(doubleVal);
+}
+
+String formatPaymentMethod(String? method) {
+  switch ((method ?? '').trim().toLowerCase()) {
+    case 'cash':
+      return 'Cash';
+    case 'bank':
+      return 'Bank Transfer';
+    case 'mobile':
+      return 'Mobile Financial Service';
+    default:
+      if (method == null || method.trim().isEmpty) return '';
+      final words = method.replaceAll('_', ' ').trim().split(RegExp(r'\s+'));
+      return words
+          .map(
+            (w) => w.isEmpty
+                ? ''
+                : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
+          )
+          .join(' ');
+  }
 }
 
 class MoneyText extends StatelessWidget {

@@ -56,6 +56,9 @@ class CreateOrderController extends GetxController {
     OrderRepository? orderRepository,
     CustomerRepository? customerRepository,
     StockRepository? stockRepository,
+    this.initialCustomer,
+    this.initialWarehouse,
+    this.initialAvailability,
   })  : _orderRepository = orderRepository ?? OrderRepository(),
         _customerRepository = customerRepository ?? CustomerRepository(),
         _stockRepository = stockRepository ?? StockRepository();
@@ -63,6 +66,9 @@ class CreateOrderController extends GetxController {
   final OrderRepository _orderRepository;
   final CustomerRepository _customerRepository;
   final StockRepository _stockRepository;
+  final Customer? initialCustomer;
+  final Warehouse? initialWarehouse;
+  final StockAvailability? initialAvailability;
 
   final selectedCustomer = Rxn<Customer>();
   final selectedWarehouse = Rxn<Warehouse>();
@@ -78,6 +84,12 @@ class CreateOrderController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (initialCustomer != null) {
+      selectedCustomer.value = initialCustomer;
+    }
+    if (initialWarehouse != null) {
+      selectedWarehouse.value = initialWarehouse;
+    }
     loadWarehouses();
   }
 
@@ -92,8 +104,55 @@ class CreateOrderController extends GetxController {
     try {
       final list = await _stockRepository.getWarehouses();
       warehouses.value = list;
-      if (list.isNotEmpty) {
+      final preselectedWarehouse = initialWarehouse;
+      Warehouse? resolvedPreselected;
+      if (preselectedWarehouse != null) {
+        final match = list.where((w) => w.id == preselectedWarehouse.id).toList();
+        resolvedPreselected = match.isNotEmpty ? match.first : null;
+        if (resolvedPreselected == null) {
+          selectedWarehouse.value = null;
+          errorMessage.value =
+              'The preselected warehouse is not available. Please select a warehouse.';
+        } else {
+          selectedWarehouse.value = resolvedPreselected;
+        }
+      } else if (selectedWarehouse.value == null && list.isNotEmpty) {
         selectedWarehouse.value = list.first;
+      }
+
+      final seedAvailability = initialAvailability;
+      if (seedAvailability != null && items.isEmpty) {
+        if (preselectedWarehouse != null && resolvedPreselected == null) {
+          return;
+        }
+        final seedWarehouseId = selectedWarehouse.value?.id;
+        if (seedWarehouseId == null) return;
+        if (seedWarehouseId == seedAvailability.warehouseId) {
+          addItem(seedAvailability, '1.000');
+        } else {
+          final availList = await _orderRepository.getAvailability(
+            warehouseId: seedWarehouseId,
+            productId: seedAvailability.productId,
+          );
+          if (availList.isNotEmpty) {
+            addItem(availList.first, '1.000');
+          } else {
+            addItem(
+              StockAvailability(
+                warehouseId: seedWarehouseId,
+                warehouseName: selectedWarehouse.value?.name ?? '',
+                productId: seedAvailability.productId,
+                sku: seedAvailability.sku,
+                productName: seedAvailability.productName,
+                unit: seedAvailability.unit,
+                unitPrice: seedAvailability.unitPrice,
+                availableQuantity: '0.000',
+                availabilityStatus: 'out_of_stock',
+              ),
+              '1.000',
+            );
+          }
+        }
       }
     } catch (_) {
       // Ignore

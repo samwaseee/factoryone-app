@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/widgets/widgets.dart';
 import '../../orders/models/payment.dart';
+import '../../orders/views/order_detail_view.dart';
 import '../controllers/collections_controller.dart';
 
 class CollectionsView extends GetView<CollectionsController> {
@@ -32,6 +33,7 @@ class CollectionsView extends GetView<CollectionsController> {
           emptyIcon: Icons.payments_outlined,
           itemBuilder: (context, payment, index) {
             return AppCard(
+              onTap: () => Get.to<void>(() => OrderDetailView(orderId: payment.orderId)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

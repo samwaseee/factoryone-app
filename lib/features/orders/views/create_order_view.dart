@@ -10,7 +10,18 @@ import '../controllers/create_order_controller.dart';
 import '../models/sales_order.dart';
 
 class CreateOrderView extends StatefulWidget {
-  const CreateOrderView({super.key});
+  const CreateOrderView({
+    super.key,
+    this.initialCustomer,
+    this.initialWarehouse,
+    this.initialAvailability,
+    this.controller,
+  });
+
+  final Customer? initialCustomer;
+  final Warehouse? initialWarehouse;
+  final StockAvailability? initialAvailability;
+  final CreateOrderController? controller;
 
   @override
   State<CreateOrderView> createState() => _CreateOrderViewState();
@@ -22,7 +33,17 @@ class _CreateOrderViewState extends State<CreateOrderView> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(CreateOrderController());
+    if (Get.isRegistered<CreateOrderController>()) {
+      Get.delete<CreateOrderController>(force: true);
+    }
+    controller = Get.put<CreateOrderController>(
+      widget.controller ??
+          CreateOrderController(
+            initialCustomer: widget.initialCustomer,
+            initialWarehouse: widget.initialWarehouse,
+            initialAvailability: widget.initialAvailability,
+          ),
+    );
   }
 
   void _showCustomerPicker() {
@@ -260,7 +281,7 @@ class _CreateOrderViewState extends State<CreateOrderView> {
                                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                   Text(
-                                    'SKU: ${item.availability.sku} • Price: ৳ ${item.availability.unitPrice} / ${item.availability.unit}',
+                                    'SKU: ${item.availability.sku} • Price: ${formatMoneyString(item.availability.unitPrice)} / ${item.availability.unit}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
@@ -454,7 +475,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                             final cust = _customers[index];
                             return ListTile(
                               title: Text(cust.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text(cust.phone ?? cust.address ?? 'Credit Limit: ৳ ${cust.creditLimit}'),
+                              subtitle: Text(cust.phone ?? cust.address ?? 'Credit Limit: ${formatMoneyString(cust.creditLimit)}'),
                               onTap: () => widget.onSelected(cust),
                             );
                           },
@@ -555,7 +576,7 @@ class _AddAvailabilityProductSheetState extends State<_AddAvailabilityProductShe
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('SKU: ${item.sku} • Price: ৳ ${item.unitPrice}'),
+                                  Text('SKU: ${item.sku} • Price: ${formatMoneyString(item.unitPrice)}'),
                                   Text('Available: ${item.availableQuantity} ${item.unit}',
                                       style: TextStyle(
                                         color: isOutOfStock ? Colors.red : Colors.green.shade800,

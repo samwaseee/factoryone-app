@@ -108,11 +108,11 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Customer: ${widget.customerName}'),
-            Text('Amount: ৳ $amountStr'),
-            Text('Method: ${_selectedMethod.toUpperCase()}'),
+            Text('Amount: ${formatMoneyString(amountStr)}'),
+            Text('Method: ${formatPaymentMethod(_selectedMethod)}'),
             Text('Orders Affected: $affectedCount'),
             if (_referenceController.text.trim().isNotEmpty)
-              Text('Reference: ${_referenceController.text.trim()}'),
+              Text('Cheque / Transaction Ref: ${_referenceController.text.trim()}'),
           ],
         ),
         actions: [
@@ -145,7 +145,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
           builder: (context) => AlertDialog(
             title: const Text('Balance Changed'),
             content: Text(
-              'The balance changed. Refresh and try again.\nOpen Balance: ৳ ${_controller.conflictOpenBalance.value}\nRequested: ৳ ${_controller.conflictRequested.value}',
+              'The balance changed. Refresh and try again.\nOpen Balance: ${formatMoneyString(_controller.conflictOpenBalance.value)}\nRequested: ${formatMoneyString(_controller.conflictRequested.value)}',
             ),
             actions: [
               FilledButton(
@@ -179,12 +179,12 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
               children: [
                 _buildDialogField('Receipt No:', result.receipt.receiptNo),
                 const SizedBox(height: 8),
-                _buildDialogField('Amount:', '৳ ${result.receipt.amount}'),
+                _buildDialogField('Amount:', formatMoneyString(result.receipt.amount)),
                 const SizedBox(height: 8),
-                _buildDialogField('Method:', result.receipt.method),
+                _buildDialogField('Method:', formatPaymentMethod(result.receipt.method)),
                 if (result.receipt.reference != null && result.receipt.reference!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  _buildDialogField('Reference:', result.receipt.reference!),
+                  _buildDialogField('Cheque / Transaction Ref:', result.receipt.reference!),
                 ],
                 const SizedBox(height: 12),
                 const Text('Allocations:', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -195,13 +195,22 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Order: ${a.orderNo}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          Text('Applied: ৳ ${a.applied}', style: Theme.of(context).textTheme.bodySmall),
-                          Text('Outstanding After: ৳ ${a.orderOutstandingAfter}', style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            'Applied: ${formatMoneyString(a.applied)}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          Text(
+                            'Outstanding After: ${formatMoneyString(a.orderOutstandingAfter)}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
                     )),
                 const SizedBox(height: 8),
-                _buildDialogField('Remaining Outstanding:', '৳ ${result.customerOutstandingAfter}'),
+                _buildDialogField(
+                  'Remaining Outstanding:',
+                  formatMoneyString(result.customerOutstandingAfter),
+                ),
               ],
             ),
           ),
@@ -369,7 +378,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
       if (isExceeding) ...[
         const SizedBox(height: 6),
         Text(
-          'Receipt exceeds the open balance (${_controller.totalOutstanding.value})',
+          'Receipt exceeds the open balance (${formatMoneyString(_controller.totalOutstanding.value)})',
           style: TextStyle(color: theme.colorScheme.error, fontSize: 12, fontWeight: FontWeight.bold),
         ),
       ],
@@ -396,7 +405,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
       TextField(
         controller: _referenceController,
         decoration: const InputDecoration(
-          labelText: 'Reference / Receipt No. (Optional)',
+          labelText: 'Cheque / Transaction Ref. (Optional)',
           hintText: 'e.g. TXN-001',
           prefixIcon: Icon(Icons.receipt_long_outlined),
           border: OutlineInputBorder(),
@@ -434,9 +443,18 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 children: [
                   Text('Order: ${item.orderNo}', style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 2),
-                  Text('Outstanding: ৳ ${item.outstanding.toStringAsFixed(2)}', style: theme.textTheme.bodySmall),
-                  Text('Applied: ৳ ${item.applied.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade800)),
-                  Text('New Out: ৳ ${item.outstandingAfter.toStringAsFixed(2)}', style: theme.textTheme.bodySmall),
+                  Text(
+                    'Outstanding: ${formatMoneyString(item.outstanding.toStringAsFixed(2))}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    'Applied: ${formatMoneyString(item.applied.toStringAsFixed(2))}',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade800),
+                  ),
+                  Text(
+                    'New Out: ${formatMoneyString(item.outstandingAfter.toStringAsFixed(2))}',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
             );
