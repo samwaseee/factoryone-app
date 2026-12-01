@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-const String kDemoPassword = 'Demo@123';
+const String kDemoPassword = String.fromEnvironment('DEMO_PASSWORD');
 const String kDefaultApiBaseUrl = 'https://factoryone-backend.onrender.com/api/v1';
 
 /// Resolves the API base URL. An explicit --dart-define always wins;
@@ -20,10 +20,7 @@ bool resolveShowDemoAccounts({
   required bool isRelease,
   required String baseUrl,
   required String envValue,
-}) {
-  if (!isRelease) return true;
-  return baseUrl.contains('localhost') || baseUrl.contains('10.0.2.2');
-}
+}) => envValue.isNotEmpty;
 
 abstract final class AppConfig {
   static String get apiBaseUrl => resolveApiBaseUrl(
@@ -37,6 +34,6 @@ abstract final class AppConfig {
   static bool get showDemoAccounts => resolveShowDemoAccounts(
     isRelease: kReleaseMode,
     baseUrl: apiBaseUrl,
-    envValue: const String.fromEnvironment('API_BASE_URL'),
+    envValue: kDemoPassword,
   );
 }

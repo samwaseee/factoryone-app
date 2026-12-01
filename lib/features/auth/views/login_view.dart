@@ -12,9 +12,11 @@ class LoginView extends StatefulWidget {
   const LoginView({
     super.key,
     this.showDemoAccounts,
+    this.demoPassword,
   });
 
   final bool? showDemoAccounts;
+  final String? demoPassword;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -51,8 +53,8 @@ class _LoginViewState extends State<LoginView> {
   }
 
   void _autofillDemoAccount(DemoAccount account) {
-    final passwordToFill = account.password.trim().isNotEmpty
-        ? account.password
+    final passwordToFill = (widget.demoPassword ?? kDemoPassword).trim().isNotEmpty
+        ? (widget.demoPassword ?? kDemoPassword)
         : kDemoPassword;
     setState(() {
       _emailController.text = account.email;
@@ -64,7 +66,8 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final showDemoAccounts = widget.showDemoAccounts ?? true;
+    final showDemoAccounts = widget.showDemoAccounts ??
+        (widget.demoPassword?.isNotEmpty ?? AppConfig.showDemoAccounts);
 
     return Scaffold(
       body: SafeArea(

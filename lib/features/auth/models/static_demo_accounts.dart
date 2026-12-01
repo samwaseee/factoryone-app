@@ -2,7 +2,7 @@ import '../../../core/constants/app_config.dart';
 import '../../../core/constants/app_roles.dart';
 import 'user.dart';
 
-/// Demo credentials shipped with the app so the login screen works offline.
+/// Demo accounts shown when a DEMO_PASSWORD is provided at build time.
 const List<DemoAccount> kStaticDemoAccounts = <DemoAccount>[
   DemoAccount(
     role: AppRole.manager,

@@ -251,25 +251,25 @@ void main() {
       expect(debugUrl, explicit);
     });
 
-    test('showDemoAccounts true for debug mode regardless of URL', () {
+    test('showDemoAccounts false with an empty password in debug mode', () {
       expect(
         resolveShowDemoAccounts(
           isRelease: false,
           baseUrl: 'https://factoryone-backend.onrender.com/api/v1',
           envValue: '',
         ),
-        isTrue,
+        isFalse,
       );
     });
 
-    test('showDemoAccounts true for localhost or 10.0.2.2 in release mode', () {
+    test('showDemoAccounts false for localhost or 10.0.2.2 without a password in release mode', () {
       expect(
         resolveShowDemoAccounts(
           isRelease: true,
           baseUrl: 'http://localhost:3000/api/v1',
           envValue: '',
         ),
-        isTrue,
+        isFalse,
       );
 
       expect(
@@ -278,18 +278,18 @@ void main() {
           baseUrl: 'http://10.0.2.2:3000/api/v1',
           envValue: '',
         ),
-        isTrue,
+        isFalse,
       );
     });
 
-    test('showDemoAccounts false for https://factoryone-backend.onrender.com/api/v1 in release', () {
+    test('showDemoAccounts true in release when a demo password is provided', () {
       expect(
         resolveShowDemoAccounts(
           isRelease: true,
           baseUrl: 'https://factoryone-backend.onrender.com/api/v1',
-          envValue: 'https://factoryone-backend.onrender.com/api/v1',
+          envValue: 'fake-demo-password',
         ),
-        isFalse,
+        isTrue,
       );
     });
   });

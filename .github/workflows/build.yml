@@ -46,7 +46,16 @@ jobs:
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
           EOF
-      - run: flutter build apk --release --dart-define=API_BASE_URL=$API_BASE_URL
+      - name: Build release APK
+        env:
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          if [ -z "$DEMO_PASSWORD" ]; then
+            echo "::warning::DEMO_PASSWORD secret is missing; demo account buttons will be hidden."
+          fi
+          flutter build apk --release \
+            --dart-define="API_BASE_URL=$API_BASE_URL" \
+            --dart-define="DEMO_PASSWORD=$DEMO_PASSWORD"
       - uses: actions/upload-artifact@v4
         with:
           name: factoryone-apk
