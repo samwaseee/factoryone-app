@@ -225,6 +225,9 @@ class DashboardView extends GetView<DashboardController> {
                             amount: summary.receivables!.totalOutstanding,
                             color: Colors.deepOrange,
                             icon: Icons.account_balance_wallet_rounded,
+                            onTap: controller.canViewCustomers
+                                ? controller.openCustomersWithDues
+                                : null,
                           ),
                       ],
                     ),
@@ -378,9 +381,11 @@ class DashboardView extends GetView<DashboardController> {
     required String amount,
     required Color color,
     required IconData icon,
+    VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
     return AppCard(
+      onTap: onTap,
       backgroundColor: color.withValues(alpha: 0.1),
       borderColor: color.withValues(alpha: 0.3),
       padding: const EdgeInsets.all(12),
@@ -403,6 +408,8 @@ class DashboardView extends GetView<DashboardController> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (onTap != null)
+                Icon(Icons.chevron_right_rounded, size: 18, color: color),
             ],
           ),
           MoneyText(

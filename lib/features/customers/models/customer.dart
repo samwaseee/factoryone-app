@@ -11,6 +11,8 @@ class Customer {
     this.totalOrdered,
     this.totalPaid,
     this.outstanding,
+    this.myOutstanding,
+    this.availableCredit,
   });
 
   final int id;
@@ -24,8 +26,11 @@ class Customer {
   final String? totalOrdered;
   final String? totalPaid;
   final String? outstanding;
+  final String? myOutstanding;
+  final String? availableCredit;
 
   factory Customer.fromJson(Map<String, dynamic> json) {
+    String? decStr(dynamic v) => v?.toString();
     return Customer(
       id: (json['id'] as num).toInt(),
       name: (json['name'] ?? '').toString(),
@@ -35,9 +40,11 @@ class Customer {
       isActive: json['is_active'] ?? json['isActive'] ?? true,
       createdBy: (json['created_by'] as num?)?.toInt(),
       createdAt: json['created_at']?.toString(),
-      totalOrdered: json['total_ordered']?.toString(),
-      totalPaid: json['total_paid']?.toString(),
-      outstanding: json['outstanding']?.toString(),
+      totalOrdered: decStr(json['total_ordered']),
+      totalPaid: decStr(json['total_paid']),
+      outstanding: decStr(json['outstanding']),
+      myOutstanding: decStr(json['my_outstanding'] ?? json['myOutstanding']),
+      availableCredit: decStr(json['available_credit'] ?? json['availableCredit']),
     );
   }
 
@@ -54,6 +61,8 @@ class Customer {
       if (totalOrdered != null) 'total_ordered': totalOrdered,
       if (totalPaid != null) 'total_paid': totalPaid,
       if (outstanding != null) 'outstanding': outstanding,
+      if (myOutstanding != null) 'my_outstanding': myOutstanding,
+      if (availableCredit != null) 'available_credit': availableCredit,
     };
   }
 
@@ -69,6 +78,8 @@ class Customer {
     String? totalOrdered,
     String? totalPaid,
     String? outstanding,
+    String? myOutstanding,
+    String? availableCredit,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -82,6 +93,8 @@ class Customer {
       totalOrdered: totalOrdered ?? this.totalOrdered,
       totalPaid: totalPaid ?? this.totalPaid,
       outstanding: outstanding ?? this.outstanding,
+      myOutstanding: myOutstanding ?? this.myOutstanding,
+      availableCredit: availableCredit ?? this.availableCredit,
     );
   }
 }

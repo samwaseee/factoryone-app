@@ -14,12 +14,16 @@ class CustomerRepository {
     int page = 1,
     int limit = 20,
     String? search,
+    bool hasDues = false,
+    String sort = 'name',
   }) async {
     try {
       final query = <String, dynamic>{
         'page': page,
         'limit': limit,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (hasDues) 'has_dues': 'true',
+        if (sort.trim().isNotEmpty) 'sort': sort.trim(),
       };
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(

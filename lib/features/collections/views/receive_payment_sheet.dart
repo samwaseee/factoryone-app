@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../customers/controllers/customer_list_controller.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
 import '../controllers/receive_payment_controller.dart';
 import '../models/receipt.dart';
 
@@ -136,6 +138,12 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
 
     if (result != null) {
       Get.back();
+      if (Get.isRegistered<CustomerListController>()) {
+        Get.find<CustomerListController>().refreshList();
+      }
+      if (Get.isRegistered<DashboardController>()) {
+        Get.find<DashboardController>().refreshDashboard();
+      }
       widget.onSuccess?.call(result);
       _showSuccessDialog(result);
     } else {

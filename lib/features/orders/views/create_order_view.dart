@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:decimal/decimal.dart';
+
 import '../../../core/widgets/widgets.dart';
 import '../../availability/models/stock_availability.dart';
 import '../../customers/models/customer.dart';
@@ -456,7 +458,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
             ),
             const SizedBox(height: 12),
             SearchField(
-              hintText: 'Search customers...',
+              hintText: 'Search by name or phone',
               onChanged: _search,
             ),
             const SizedBox(height: 12),
@@ -473,9 +475,35 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                           separatorBuilder: (context, index) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final cust = _customers[index];
+                            final due = cust.myOutstanding ?? cust.outstanding;
+                            final available = cust.availableCredit;
+                            final availableDec = available == null ? null : Decimal.tryParse(available.trim());
+                            final isOverLimit = availableDec != null && availableDec < Decimal.zero;
                             return ListTile(
                               title: Text(cust.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text(cust.phone ?? cust.address ?? 'Credit Limit: ${formatMoneyString(cust.creditLimit)}'),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (cust.phone != null && cust.phone!.isNotEmpty)
+                                    Text(cust.phone!),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 2,
+                                    children: [
+                                      Text('Due: ${formatMoneyString(due ?? '0.00')}'),
+                                      Text(
+                                        isOverLimit
+                                            ? 'Over limit by ${formatMoneyString(availableDec.abs().toString())}'
+                                            : 'Avail: ${available == null ? '—' : formatMoneyString(available)}',
+                                        style: TextStyle(
+                                          color: isOverLimit ? Colors.red.shade700 : null,
+                                          fontWeight: isOverLimit ? FontWeight.w600 : null,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                               onTap: () => widget.onSelected(cust),
                             );
                           },
