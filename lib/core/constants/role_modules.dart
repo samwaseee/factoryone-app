@@ -75,6 +75,13 @@ class ModuleItem {
       isBuilt: true,
       description: 'Review and decide pending operational approvals',
     ),
+    ModuleItem(
+      key: 'leave',
+      title: 'Leave Management',
+      icon: Icons.event_note_rounded,
+      isBuilt: true,
+      description: 'Submit, track, and manage your leave requests',
+    ),
   ];
 
   static ModuleItem findByKey(String key) {
@@ -96,11 +103,13 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('orders'),
     ModuleItem.findByKey('collections'),
     ModuleItem.findByKey('availability'),
+    ModuleItem.findByKey('leave'),
   ],
   AppRole.warehouse_officer: [
     ModuleItem.findByKey('stock'),
     ModuleItem.findByKey('products'),
     ModuleItem.findByKey('transfers'),
+    ModuleItem.findByKey('leave'),
   ],
   AppRole.manager: [
     ModuleItem.findByKey('customers'),
@@ -110,6 +119,7 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('products'),
     ModuleItem.findByKey('transfers'),
     ModuleItem.findByKey('approvals'),
+    ModuleItem.findByKey('leave'),
   ],
   AppRole.admin: [
     ModuleItem.findByKey('customers'),
@@ -119,8 +129,14 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('products'),
     ModuleItem.findByKey('transfers'),
     ModuleItem.findByKey('approvals'),
+    ModuleItem.findByKey('leave'),
   ],
-  AppRole.employee: [],
-  AppRole.hr_officer: [],
+  AppRole.employee: [
+    ModuleItem.findByKey('leave'),
+  ],
+  AppRole.hr_officer: [
+    ModuleItem.findByKey('approvals'),
+    ModuleItem.findByKey('leave'),
+  ],
   AppRole.transporter: [],
 };

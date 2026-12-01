@@ -12,5 +12,6 @@ abstract final class AppRoutes {
   static const transfers = '/transfers';
   static const approvals = '/approvals';
   static const notifications = '/notifications';
+  static const leave = '/leave';
   static const comingSoon = '/coming-soon';
 }

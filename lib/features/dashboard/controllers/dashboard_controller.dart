@@ -13,7 +13,9 @@ import '../repositories/dashboard_repository.dart';
 
 class DashboardController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
-  late final NotificationController notificationController;
+  late final NotificationController notificationController = Get.isRegistered<NotificationController>()
+      ? Get.find<NotificationController>()
+      : Get.put(NotificationController());
   final ApprovalRepository _approvalRepository = ApprovalRepository();
   final DashboardRepository _dashboardRepository = DashboardRepository();
 
@@ -25,7 +27,6 @@ class DashboardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    notificationController = Get.put(NotificationController());
     notificationController.fetchUnreadCount();
     _fetchPendingApprovalsCount();
     fetchDashboardSummary();
@@ -104,6 +105,9 @@ class DashboardController extends GetxController {
         break;
       case 'approvals':
         await Get.toNamed<void>(AppRoutes.approvals);
+        break;
+      case 'leave':
+        await Get.toNamed<void>(AppRoutes.leave);
         break;
       default:
         await Get.toNamed<void>(AppRoutes.comingSoon, arguments: module);

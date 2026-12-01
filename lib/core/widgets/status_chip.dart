@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class StatusChip extends StatelessWidget {
   const StatusChip({
     super.key,
@@ -18,6 +20,7 @@ class StatusChip extends StatelessWidget {
     final normalized = status.trim().toLowerCase();
     Color bgColor;
     Color fgColor;
+    IconData? defaultIcon;
 
     switch (normalized) {
       case 'confirmed':
@@ -26,35 +29,41 @@ class StatusChip extends StatelessWidget {
       case 'paid':
       case 'in_stock':
       case 'instock':
-        bgColor = Colors.green.withValues(alpha: 0.15);
-        fgColor = Colors.green.shade800;
+        bgColor = AppTheme.successContainer;
+        fgColor = AppTheme.successColor;
+        defaultIcon = Icons.check_circle_rounded;
         break;
       case 'draft':
       case 'pending':
+        bgColor = AppTheme.warningContainer;
+        fgColor = AppTheme.warningColor;
+        defaultIcon = Icons.schedule_rounded;
+        break;
       case 'low':
-        bgColor = Colors.amber.withValues(alpha: 0.2);
-        fgColor = Colors.amber.shade900;
+      case 'low_stock':
+      case 'low stock':
+        bgColor = const Color(0xFFFFF7ED); // Orange 50
+        fgColor = const Color(0xFFEA580C); // Orange 600
+        defaultIcon = Icons.warning_amber_rounded;
         break;
       case 'cancelled':
       case 'rejected':
       case 'inactive':
       case 'out_of_stock':
       case 'outofstock':
-        bgColor = Colors.red.withValues(alpha: 0.15);
-        fgColor = Colors.red.shade800;
-        break;
-      case 'low_stock':
-      case 'low stock':
-        bgColor = Colors.deepOrange.withValues(alpha: 0.15);
-        fgColor = Colors.deepOrange.shade800;
+        bgColor = AppTheme.errorContainer;
+        fgColor = AppTheme.errorColor;
+        defaultIcon = Icons.cancel_rounded;
         break;
       case 'stock_in':
-        bgColor = Colors.blue.withValues(alpha: 0.15);
-        fgColor = Colors.blue.shade800;
+        bgColor = AppTheme.infoContainer;
+        fgColor = AppTheme.infoColor;
+        defaultIcon = Icons.arrow_downward_rounded;
         break;
       default:
-        bgColor = Colors.grey.withValues(alpha: 0.15);
-        fgColor = Colors.grey.shade800;
+        bgColor = const Color(0xFFF1F5F9);
+        fgColor = const Color(0xFF475569);
+        defaultIcon = Icons.info_outline_rounded;
         break;
     }
 
@@ -77,26 +86,27 @@ class StatusChip extends StatelessWidget {
     }
 
     final displayText = label ?? defaultLabel;
+    final displayIcon = icon ?? defaultIcon;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: fgColor.withValues(alpha: 0.2), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: fgColor),
-            const SizedBox(width: 4),
-          ],
+          Icon(displayIcon, size: 12, color: fgColor),
+          const SizedBox(width: 4),
           Text(
             displayText,
             style: TextStyle(
               color: fgColor,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               fontSize: 11,
+              letterSpacing: 0.1,
             ),
           ),
         ],

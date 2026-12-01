@@ -4,12 +4,63 @@ import 'package:get/get.dart';
 
 import '../../../app_routes.dart';
 import '../../../core/constants/app_roles.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/constants/role_modules.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../orders/models/sales_order.dart';
+import '../../orders/views/create_order_view.dart';
+import '../../orders/views/order_detail_view.dart';
 import '../controllers/dashboard_controller.dart';
 
 class DashboardView extends GetView<DashboardController> {
-  const DashboardView({super.key});
+  const DashboardView({
+    super.key,
+    this.createOrderBuilder,
+    this.orderDetailBuilder,
+  });
+
+  /// Optional builders used by tests to simulate the order flows without
+  /// making network calls.
+  final Widget Function()? createOrderBuilder;
+  final Widget Function(int orderId)? orderDetailBuilder;
+
+  Future<void> _openNewOrder() async {
+    final created = await Get.to<SalesOrder?>(
+      createOrderBuilder ?? () => const CreateOrderView(),
+    );
+    if (created == null) return;
+
+    await controller.refreshDashboard();
+    await Get.to<void>(
+      () => orderDetailBuilder?.call(created.id) ??
+          OrderDetailView(orderId: created.id),
+    );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Logout?'),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await controller.authController.logout();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,11 +74,16 @@ class DashboardView extends GetView<DashboardController> {
       final summary = controller.summary.value;
       final isLoading = controller.isLoadingSummary.value;
       final error = controller.summaryError.value;
+      final canCreateOrders = Permissions.canCreateOrders(role);
+      final canReceivePayments = Permissions.canRecordPayments(role);
+      final showQuickActions = canCreateOrders || canReceivePayments;
 
       return Scaffold(
+        backgroundColor: AppTheme.backgroundColor,
         appBar: AppBar(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
                 'FactoryOne',
@@ -36,8 +92,10 @@ class DashboardView extends GetView<DashboardController> {
               if (user != null)
                 Text(
                   user.email,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
                   ),
                 ),
             ],
@@ -58,8 +116,8 @@ class DashboardView extends GetView<DashboardController> {
                     top: 8,
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.errorColor,
                         shape: BoxShape.circle,
                       ),
                       constraints: const BoxConstraints(
@@ -70,7 +128,7 @@ class DashboardView extends GetView<DashboardController> {
                         unreadCount > 99 ? '99+' : unreadCount.toString(),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 10,
+                          fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
                         textAlign: TextAlign.center,
@@ -79,31 +137,10 @@ class DashboardView extends GetView<DashboardController> {
                   ),
               ],
             ),
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: role.color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: role.color.withValues(alpha: 0.5),
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  role.displayName,
-                  style: TextStyle(
-                    color: role.color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
             IconButton(
               icon: const Icon(Icons.logout_rounded),
               tooltip: 'Logout',
-              onPressed: controller.authController.logout,
+              onPressed: () => _confirmLogout(context),
             ),
           ],
         ),
@@ -115,57 +152,72 @@ class DashboardView extends GetView<DashboardController> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Welcome Card
-                Card(
-                  elevation: 0,
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: role.color,
-                          child: Text(
-                            (user != null && user.name.isNotEmpty)
-                                ? user.name[0].toUpperCase()
-                                : role.displayName[0].toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Welcome, ${user?.name ?? 'User'}',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Role: ${role.displayName} • ${modules.length} modules available',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                // Short greeting with the role shown once.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Text(
+                      'Hello, ${user?.name ?? 'User'}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    _buildRoleChip(theme, role),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Quick actions (only for roles with the matching permission).
+                if (showQuickActions) ...[
+                  Text(
+                    'Quick actions',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const spacing = 12.0;
+                      final actionWidth = constraints.maxWidth < 360
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - spacing) / 2;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          if (canCreateOrders)
+                            SizedBox(
+                              width: actionWidth,
+                              child: _buildQuickAction(
+                                context,
+                                icon: Icons.add_shopping_cart_rounded,
+                                label: 'New order',
+                                color: AppTheme.primaryAccent,
+                                onTap: _openNewOrder,
+                              ),
+                            ),
+                          if (canReceivePayments)
+                            SizedBox(
+                              width: actionWidth,
+                              child: _buildQuickAction(
+                                context,
+                                icon: Icons.payments_rounded,
+                                label: 'Receive payment',
+                                color: AppTheme.successColor,
+                                onTap: controller.openCustomersWithDues,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                ],
 
                 // Dashboard Summary Sections
                 if (isLoading && summary == null)
@@ -180,108 +232,152 @@ class DashboardView extends GetView<DashboardController> {
                   )
                 else if (summary != null) ...[
                   // KPI Cards Section
-                  if (summary.sales != null || summary.collections != null || summary.receivables != null) ...[
+                  if (summary.sales != null ||
+                      summary.collections != null ||
+                      summary.receivables != null) ...[
                     Text(
                       'Overview',
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      childAspectRatio: 1.35,
-                      children: [
-                        if (summary.sales != null) ...[
-                          _buildKpiCard(
-                            context,
-                            title: 'Today Sales (${summary.sales!.todayOrders} orders)',
-                            amount: summary.sales!.todayTotal,
-                            color: Colors.blue,
-                            icon: Icons.today_rounded,
-                          ),
-                          _buildKpiCard(
-                            context,
-                            title: 'Month Sales (${summary.sales!.monthOrders} orders)',
-                            amount: summary.sales!.monthTotal,
-                            color: Colors.indigo,
-                            icon: Icons.calendar_month_rounded,
-                          ),
-                        ],
-                        if (summary.collections != null)
-                          _buildKpiCard(
-                            context,
-                            title: 'Collected Today',
-                            amount: summary.collections!.todayTotal,
-                            color: Colors.green,
-                            icon: Icons.payments_rounded,
-                          ),
-                        if (summary.receivables != null)
-                          _buildKpiCard(
-                            context,
-                            title: 'Total Outstanding (${summary.receivables!.customersWithDues} cust.)',
-                            amount: summary.receivables!.totalOutstanding,
-                            color: Colors.deepOrange,
-                            icon: Icons.account_balance_wallet_rounded,
-                            onTap: controller.canViewCustomers
-                                ? controller.openCustomersWithDues
-                                : null,
-                          ),
-                      ],
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const spacing = 12.0;
+                        final cardWidth = constraints.maxWidth < 360
+                            ? constraints.maxWidth
+                            : (constraints.maxWidth - spacing) / 2;
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            if (summary.sales != null) ...[
+                              _buildKpiCard(
+                                context,
+                                width: cardWidth,
+                                title:
+                                    'Today Sales (${summary.sales!.todayOrders} orders)',
+                                amount: summary.sales!.todayTotal,
+                                color: AppTheme.primaryAccent,
+                                icon: Icons.today_rounded,
+                              ),
+                              _buildKpiCard(
+                                context,
+                                width: cardWidth,
+                                title:
+                                    'Month Sales (${summary.sales!.monthOrders} orders)',
+                                amount: summary.sales!.monthTotal,
+                                color: const Color(0xFF4F46E5), // Indigo 600
+                                icon: Icons.calendar_month_rounded,
+                              ),
+                            ],
+                            if (summary.collections != null)
+                              _buildKpiCard(
+                                context,
+                                width: cardWidth,
+                                title: 'Collected Today',
+                                amount: summary.collections!.todayTotal,
+                                color: AppTheme.successColor,
+                                icon: Icons.payments_rounded,
+                              ),
+                            if (summary.receivables != null)
+                              _buildKpiCard(
+                                context,
+                                width: cardWidth,
+                                title: 'Total Outstanding',
+                                subtitle: _customerCountLabel(
+                                  summary.receivables!.customersWithDues,
+                                ),
+                                amount: summary.receivables!.totalOutstanding,
+                                color: const Color(0xFFEA580C), // Orange 600
+                                icon: Icons.account_balance_wallet_rounded,
+                                onTap: controller.canViewCustomers
+                                    ? controller.openCustomersWithDues
+                                    : null,
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                   ],
 
-                  // Transfers Pending Chip
+                  // Transfers Pending Banner
                   if (summary.transfers != null) ...[
-                    InkWell(
-                      onTap: () => Get.toNamed<void>(AppRoutes.transfers)?.then((_) => controller.refreshDashboard()),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Row(
+                    AppCard(
+                      onTap: () => Get.toNamed<void>(AppRoutes.transfers)
+                          ?.then((_) => controller.refreshDashboard()),
+                      backgroundColor: const Color(0xFFFFFBEB), // Amber 50
+                      borderColor: const Color(0xFFFDE68A), // Amber 200
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
                               children: [
-                                Icon(Icons.local_shipping_outlined, color: Colors.amber),
-                                SizedBox(width: 10),
-                                Text(
-                                  'Pending Stock Transfers',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFEF3C7),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.local_shipping_outlined,
+                                    size: 18,
+                                    color: Color(0xFFD97706),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Expanded(
+                                  child: Text(
+                                    'Pending Stock Transfers',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: Color(0xFF92400E),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                            Chip(
-                              label: Text('${summary.transfers!.pendingCount}'),
-                              backgroundColor: Colors.amber,
-                              labelStyle: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                          ),
+                          const SizedBox(width: 8),
+                          Chip(
+                            label: Text('${summary.transfers!.pendingCount}'),
+                            backgroundColor: const Color(0xFFD97706),
+                            labelStyle: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontSize: 11,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 20),
                   ],
 
-                  // Inventory Low Stock List (up to 5 items)
-                  if (summary.inventory != null && summary.inventory!.lowStockItems.isNotEmpty) ...[
+                  // Low Stock Items Section
+                  if (summary.inventory != null &&
+                      summary.inventory!.lowStockItems.isNotEmpty) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Low Stock Items (${summary.inventory!.lowStockCount})',
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        Expanded(
+                          child: Text(
+                            'Low Stock Items (${summary.inventory!.lowStockCount})',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
                         ),
                         TextButton(
-                          onPressed: () => Get.toNamed<void>(AppRoutes.stock)?.then((_) => controller.refreshDashboard()),
+                          onPressed: () => Get.toNamed<void>(AppRoutes.stock)
+                              ?.then((_) => controller.refreshDashboard()),
                           child: const Text('View all stock'),
                         ),
                       ],
@@ -290,28 +386,44 @@ class DashboardView extends GetView<DashboardController> {
                     ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: summary.inventory!.lowStockItems.length > 5 ? 5 : summary.inventory!.lowStockItems.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 8),
+                      itemCount: summary.inventory!.lowStockItems.length > 5
+                          ? 5
+                          : summary.inventory!.lowStockItems.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final item = summary.inventory!.lowStockItems[index];
                         return AppCard(
-                          onTap: () => Get.toNamed<void>(AppRoutes.stock)?.then((_) => controller.refreshDashboard()),
+                          onTap: () => Get.toNamed<void>(AppRoutes.stock)
+                              ?.then((_) => controller.refreshDashboard()),
                           padding: const EdgeInsets.all(12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(item.productName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    Text('${item.warehouseName} • SKU: ${item.sku}', style: theme.textTheme.bodySmall),
-                                  ],
+                              Text(
+                                item.productName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textPrimary,
                                 ),
                               ),
-                              StatusChip(
-                                status: 'low',
-                                label: '${item.quantity} / ${item.reorderLevel} ${item.unit}',
+                              Text(
+                                '${item.warehouseName} • SKU: ${item.sku}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: StatusChip(
+                                    status: 'low',
+                                    label:
+                                        '${item.quantity} / ${item.reorderLevel} ${item.unit}',
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -327,43 +439,34 @@ class DashboardView extends GetView<DashboardController> {
                   const Padding(
                     padding: EdgeInsets.only(top: 16),
                     child: EmptyState(
-                      title: 'No Modules Assigned',
+                      title: 'No Modules',
                       message: 'No modules are assigned to your role',
                       icon: Icons.block_rounded,
                     ),
                   )
                 else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Modules',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '${modules.length} Assigned',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: modules.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1.1,
+                  Text(
+                    'Modules',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
                     ),
-                    itemBuilder: (context, index) {
-                      final module = modules[index];
-                      return _buildModuleCard(context, module);
+                  ),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const spacing = 12.0;
+                      final tileWidth = constraints.maxWidth < 280
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - spacing) / 2;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          for (final module in modules)
+                            _buildModuleCard(context, module, tileWidth),
+                        ],
+                      );
                     },
                   ),
                 ],
@@ -375,155 +478,225 @@ class DashboardView extends GetView<DashboardController> {
     });
   }
 
-  Widget _buildKpiCard(
+  Widget _buildRoleChip(ThemeData theme, AppRole role) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: role.color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: role.color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        role.displayName,
+        style: TextStyle(
+          color: role.color,
+          fontWeight: FontWeight.bold,
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAction(
     BuildContext context, {
-    required String title,
-    required String amount,
-    required Color color,
     required IconData icon,
-    VoidCallback? onTap,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
     return AppCard(
       onTap: onTap,
-      backgroundColor: color.withValues(alpha: 0.1),
-      borderColor: color.withValues(alpha: 0.3),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: Colors.white,
+      borderColor: AppTheme.borderColor,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (onTap != null)
-                Icon(Icons.chevron_right_rounded, size: 18, color: color),
-            ],
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 18, color: color),
           ),
-          MoneyText(
-            amount: amount,
-            fontSize: 16,
-            color: color,
-            fontWeight: FontWeight.bold,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+                fontSize: 13,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildModuleCard(BuildContext context, ModuleItem module) {
+  String _customerCountLabel(int count) {
+    return '$count ${count == 1 ? 'customer' : 'customers'}';
+  }
+
+  Widget _buildKpiCard(
+    BuildContext context, {
+    required double width,
+    required String title,
+    String? subtitle,
+    required String amount,
+    required Color color,
+    required IconData icon,
+    VoidCallback? onTap,
+  }) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: width,
+      child: AppCard(
+        onTap: onTap,
+        backgroundColor: Colors.white,
+        borderColor: AppTheme.borderColor,
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textSecondary,
+                            fontSize: 10,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                if (onTap != null)
+                  Icon(Icons.chevron_right_rounded, size: 18, color: color),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: MoneyText(
+                amount: amount,
+                fontSize: 16,
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModuleCard(
+    BuildContext context,
+    ModuleItem module,
+    double width,
+  ) {
     final theme = Theme.of(context);
     final isApprovals = module.key == 'approvals';
     final pendingApprovalsCount = controller.pendingApprovalsCount.value;
 
-    return Card(
-      elevation: 1,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: InkWell(
+    return SizedBox(
+      width: width,
+      child: AppCard(
         onTap: () => controller.openModule(module),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    module.icon,
+                    color: theme.colorScheme.primary,
+                    size: 18,
+                  ),
+                ),
+                if (isApprovals && pendingApprovalsCount > 0)
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppTheme.errorColor,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(
-                      module.icon,
-                      color: theme.colorScheme.onPrimaryContainer,
-                      size: 26,
-                    ),
-                  ),
-                  if (isApprovals && pendingApprovalsCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        pendingApprovalsCount.toString(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    )
-                  else if (!module.isBuilt)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Soon',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    module.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (module.description != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      module.description!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    child: Text(
+                      pendingApprovalsCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
                         fontSize: 11,
                       ),
                     ),
-                  ],
-                ],
+                  )
+                else if (!module.isBuilt)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Soon',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              module.title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

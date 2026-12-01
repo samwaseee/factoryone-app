@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -26,27 +28,31 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final border = BorderSide(
-      color: borderColor ?? theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+    final borderSide = BorderSide(
+      color: borderColor ?? AppTheme.borderColor,
+      width: 1,
     );
 
-    final cardWidget = Card(
-      elevation: elevation,
+    return Container(
       margin: margin ?? EdgeInsets.zero,
-      color: backgroundColor ?? theme.colorScheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        side: border,
+      child: Card(
+        elevation: elevation,
+        margin: EdgeInsets.zero,
+        color: backgroundColor ?? Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadius),
+          side: borderSide,
+        ),
+        child: onTap != null
+            ? InkWell(
+                onTap: onTap,
+                splashColor: theme.colorScheme.primary.withValues(alpha: 0.05),
+                highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+                child: Padding(padding: padding, child: child),
+              )
+            : Padding(padding: padding, child: child),
       ),
-      child: onTap != null
-          ? InkWell(
-              onTap: onTap,
-              child: Padding(padding: padding, child: child),
-            )
-          : Padding(padding: padding, child: child),
     );
-
-    return cardWidget;
   }
 }

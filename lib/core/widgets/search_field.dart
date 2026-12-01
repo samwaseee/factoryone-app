@@ -3,6 +3,8 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
@@ -56,20 +58,26 @@ class _SearchFieldState extends State<SearchField> {
     return TextField(
       controller: _controller,
       onChanged: _onTextChange,
+      style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
       decoration: InputDecoration(
         hintText: widget.hintText,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppTheme.textSecondary),
         suffixIcon: _controller.text.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded),
+                icon: const Icon(Icons.close_rounded, size: 18, color: AppTheme.textSecondary),
                 onPressed: _clear,
               )
             : null,
         filled: true,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        border: OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppTheme.borderColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.primaryAccent, width: 1.5),
         ),
       ),
     );

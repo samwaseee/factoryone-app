@@ -119,10 +119,10 @@ void main() {
 
       expect(Permissions.canDecideApprovals(AppRole.manager), isTrue);
       expect(Permissions.canDecideApprovals(AppRole.admin), isTrue);
+      expect(Permissions.canDecideApprovals(AppRole.hr_officer), isTrue);
       expect(Permissions.canDecideApprovals(AppRole.warehouse_officer), isFalse);
       expect(Permissions.canDecideApprovals(AppRole.sales_officer), isFalse);
       expect(Permissions.canDecideApprovals(AppRole.employee), isFalse);
-      expect(Permissions.canDecideApprovals(AppRole.hr_officer), isFalse);
       expect(Permissions.canDecideApprovals(AppRole.transporter), isFalse);
 
       // canCancelTransfer tests
@@ -133,17 +133,18 @@ void main() {
       // canReviewApproval tests
       expect(Permissions.canReviewApproval(AppRole.manager, 2, 'pending'), isTrue);
       expect(Permissions.canReviewApproval(AppRole.admin, 2, 'pending'), isTrue);
+      expect(Permissions.canReviewApproval(AppRole.hr_officer, 2, 'pending'), isTrue);
       expect(Permissions.canReviewApproval(AppRole.warehouse_officer, 2, 'pending'), isFalse);
       expect(Permissions.canReviewApproval(AppRole.manager, 2, 'approved'), isFalse);
     });
 
-    test('role map for all 7 roles includes transfers and approvals where appropriate', () {
-      expect(roleModules[AppRole.warehouse_officer]!.map((m) => m.key), contains('transfers'));
-      expect(roleModules[AppRole.manager]!.map((m) => m.key), containsAll(['transfers', 'approvals']));
-      expect(roleModules[AppRole.admin]!.map((m) => m.key), containsAll(['transfers', 'approvals']));
-      expect(roleModules[AppRole.sales_officer]!.map((m) => m.key), isNot(contains('transfers')));
-      expect(roleModules[AppRole.employee], isEmpty);
-      expect(roleModules[AppRole.hr_officer], isEmpty);
+    test('role map for all 7 roles includes transfers, approvals, and leave where appropriate', () {
+      expect(roleModules[AppRole.warehouse_officer]!.map((m) => m.key), containsAll(['transfers', 'leave']));
+      expect(roleModules[AppRole.manager]!.map((m) => m.key), containsAll(['transfers', 'approvals', 'leave']));
+      expect(roleModules[AppRole.admin]!.map((m) => m.key), containsAll(['transfers', 'approvals', 'leave']));
+      expect(roleModules[AppRole.sales_officer]!.map((m) => m.key), contains('leave'));
+      expect(roleModules[AppRole.employee]!.map((m) => m.key), contains('leave'));
+      expect(roleModules[AppRole.hr_officer]!.map((m) => m.key), containsAll(['approvals', 'leave']));
       expect(roleModules[AppRole.transporter], isEmpty);
     });
 

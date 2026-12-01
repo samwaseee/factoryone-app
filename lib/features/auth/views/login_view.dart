@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/app_roles.dart';
+import '../../../core/theme/app_theme.dart';
 import '../controllers/auth_controller.dart';
 import '../models/static_demo_accounts.dart';
 import '../models/user.dart';
@@ -27,6 +28,7 @@ class _LoginViewState extends State<LoginView> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _selectedDemoEmail;
 
   final AuthController _authController = Get.find<AuthController>();
 
@@ -57,6 +59,7 @@ class _LoginViewState extends State<LoginView> {
         ? (widget.demoPassword ?? kDemoPassword)
         : kDemoPassword;
     setState(() {
+      _selectedDemoEmail = account.email;
       _emailController.text = account.email;
       _passwordController.text = passwordToFill;
     });
@@ -70,6 +73,7 @@ class _LoginViewState extends State<LoginView> {
         (widget.demoPassword?.isNotEmpty ?? AppConfig.showDemoAccounts);
 
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -82,48 +86,66 @@ class _LoginViewState extends State<LoginView> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.factory_outlined,
-                      size: 64,
-                      color: theme.colorScheme.primary,
+                    // Brand Header Icon
+                    Center(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryLight,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppTheme.borderColor),
+                        ),
+                        child: Icon(
+                          Icons.factory_rounded,
+                          size: 40,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     Text(
                       'FactoryOne',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textPrimary,
+                        letterSpacing: -0.5,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
-                      'Sales & Inventory Management',
+                      'Enterprise Sales & Inventory Management',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 32),
+
+                    // Missing API Base URL Warning
                     if (AppConfig.isApiBaseUrlMissing) ...[
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppTheme.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline_rounded,
-                              color: theme.colorScheme.onErrorContainer,
+                              color: AppTheme.errorColor,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            const SizedBox(width: 10),
+                            const Expanded(
                               child: Text(
                                 'API_BASE_URL not set',
                                 style: TextStyle(
-                                  color: theme.colorScheme.onErrorContainer,
+                                  color: AppTheme.errorColor,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -132,6 +154,8 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       ),
                     ],
+
+                    // Server Wakeup & Readiness Banner
                     Obx(() {
                       final status = _authController.serverStatus.value;
                       if (AppConfig.isApiBaseUrlMissing) {
@@ -141,10 +165,11 @@ class _LoginViewState extends State<LoginView> {
                       if (status.isChecking) {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppTheme.primaryLight,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.borderColor),
                           ),
                           child: Row(
                             children: [
@@ -153,7 +178,7 @@ class _LoginViewState extends State<LoginView> {
                                 width: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: theme.colorScheme.onPrimaryContainer,
+                                  color: theme.colorScheme.primary,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -161,8 +186,9 @@ class _LoginViewState extends State<LoginView> {
                                 child: Text(
                                   'Waking up the server, this can take up to a minute...',
                                   style: TextStyle(
-                                    color: theme.colorScheme.onPrimaryContainer,
+                                    color: theme.colorScheme.primary,
                                     fontSize: 13,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -174,22 +200,23 @@ class _LoginViewState extends State<LoginView> {
                           margin: const EdgeInsets.only(bottom: 16),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppTheme.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.cloud_off_rounded,
-                                color: theme.colorScheme.onErrorContainer,
+                                color: AppTheme.errorColor,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
+                              const SizedBox(width: 10),
+                              const Expanded(
                                 child: Text(
                                   'Server is not responding',
                                   style: TextStyle(
-                                    color: theme.colorScheme.onErrorContainer,
-                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.errorColor,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -203,6 +230,8 @@ class _LoginViewState extends State<LoginView> {
                       }
                       return const SizedBox.shrink();
                     }),
+
+                    // Error Message Banner
                     Obx(() {
                       final error = _authController.errorMessage.value;
                       if (error == null || error.isEmpty) {
@@ -212,21 +241,23 @@ class _LoginViewState extends State<LoginView> {
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppTheme.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline_rounded,
-                              color: theme.colorScheme.onErrorContainer,
+                              color: AppTheme.errorColor,
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 error,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onErrorContainer,
+                                style: const TextStyle(
+                                  color: AppTheme.errorColor,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -234,14 +265,16 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       );
                     }),
+
+                    // Login Credentials Form Fields
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
                       decoration: const InputDecoration(
                         labelText: 'Email Address',
                         prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -255,11 +288,11 @@ class _LoginViewState extends State<LoginView> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
+                      style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         labelText: 'Password',
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword
@@ -281,6 +314,8 @@ class _LoginViewState extends State<LoginView> {
                       },
                     ),
                     const SizedBox(height: 24),
+
+                    // Submit Button
                     Obx(() {
                       final loading = _authController.isLoading.value;
                       final isServerReady = _authController.serverStatus.value.isReady;
@@ -288,9 +323,6 @@ class _LoginViewState extends State<LoginView> {
 
                       return FilledButton(
                         onPressed: canSignIn ? _submit : null,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
                         child: loading
                             ? const SizedBox(
                                 height: 20,
@@ -300,50 +332,88 @@ class _LoginViewState extends State<LoginView> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Sign In',
-                                style: TextStyle(fontSize: 16),
-                              ),
+                            : const Text('Sign In'),
                       );
                     }),
+
+                    // Modernized Demo Accounts Section
                     if (showDemoAccounts) ...[
-                      const SizedBox(height: 36),
-                      const Divider(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 32),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'DEMO ACCOUNTS',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppTheme.textSecondary,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         'Demo Accounts',
+                        textAlign: TextAlign.center,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Tap a role chip below to auto-fill demo credentials:',
+                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: AppTheme.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
+
+                      // Restored & Visually Highlighted Demo Account Chips
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
+                        alignment: WrapAlignment.center,
                         children: kStaticDemoAccounts.map((account) {
                           final color = account.role.color;
+                          final isSelected = _selectedDemoEmail == account.email;
+
                           return ActionChip(
                             avatar: CircleAvatar(
-                              backgroundColor: color.withValues(alpha: 0.2),
-                              child: Text(
-                                account.role.displayName[0].toUpperCase(),
-                                style: TextStyle(
-                                  color: color,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              backgroundColor: isSelected ? color : color.withValues(alpha: 0.15),
+                              child: isSelected
+                                  ? const Icon(Icons.check_rounded, size: 12, color: Colors.white)
+                                  : Text(
+                                      account.role.displayName[0].toUpperCase(),
+                                      style: TextStyle(
+                                        color: color,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                             ),
                             label: Text(
                               '${account.role.displayName} (${account.name})',
-                              style: const TextStyle(fontSize: 12),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                color: isSelected ? color : AppTheme.textPrimary,
+                              ),
+                            ),
+                            backgroundColor: isSelected ? color.withValues(alpha: 0.1) : Colors.white,
+                            side: BorderSide(
+                              color: isSelected ? color : AppTheme.borderColor,
+                              width: isSelected ? 1.5 : 1.0,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             onPressed: () => _autofillDemoAccount(account),
                           );

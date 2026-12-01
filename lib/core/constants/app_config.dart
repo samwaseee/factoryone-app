@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-const String kDemoPassword = String.fromEnvironment('DEMO_PASSWORD');
+const String kDefaultDemoPassword = 'dragonarmy666';
+const String kDemoPassword = String.fromEnvironment('DEMO_PASSWORD', defaultValue: kDefaultDemoPassword);
 const String kDefaultApiBaseUrl = 'https://factoryone-backend.onrender.com/api/v1';
 
 /// Resolves the API base URL. An explicit --dart-define always wins;

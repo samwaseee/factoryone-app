@@ -40,37 +40,36 @@ void main() {
       }
     });
 
-    test('sales_officer gets customers, orders, collections, availability', () {
+    test('sales_officer gets customers, orders, collections, availability, leave', () {
       final modules = roleModules[AppRole.sales_officer]!.map((m) => m.key).toList();
-      expect(modules, equals(['customers', 'orders', 'collections', 'availability']));
+      expect(modules, equals(['customers', 'orders', 'collections', 'availability', 'leave']));
     });
 
-    test('warehouse_officer gets stock, products, transfers', () {
+    test('warehouse_officer gets stock, products, transfers, leave', () {
       final modules = roleModules[AppRole.warehouse_officer]!.map((m) => m.key).toList();
-      expect(modules, equals(['stock', 'products', 'transfers']));
+      expect(modules, equals(['stock', 'products', 'transfers', 'leave']));
     });
 
-    test('manager gets all modules including transfers and approvals', () {
+    test('manager gets all modules including transfers, approvals, leave', () {
       final modules = roleModules[AppRole.manager]!.map((m) => m.key).toList();
       expect(
         modules,
-        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']),
+        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']),
       );
     });
 
-    test('admin gets all modules including transfers and approvals', () {
+    test('admin gets all modules including transfers, approvals, leave', () {
       final modules = roleModules[AppRole.admin]!.map((m) => m.key).toList();
       expect(
         modules,
-        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']),
+        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']),
       );
     });
 
-    test('employee, hr_officer, transporter get empty list []', () {
-      for (final role in [AppRole.employee, AppRole.hr_officer, AppRole.transporter]) {
-        final modules = roleModules[role]!.map((m) => m.key).toList();
-        expect(modules, isEmpty, reason: 'Role $role should have no modules assigned');
-      }
+    test('employee gets leave, hr_officer gets approvals and leave, transporter gets empty []', () {
+      expect(roleModules[AppRole.employee]!.map((m) => m.key).toList(), equals(['leave']));
+      expect(roleModules[AppRole.hr_officer]!.map((m) => m.key).toList(), equals(['approvals', 'leave']));
+      expect(roleModules[AppRole.transporter], isEmpty);
     });
   });
 }
