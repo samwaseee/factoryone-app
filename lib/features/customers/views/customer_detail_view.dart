@@ -8,6 +8,9 @@ import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../collections/controllers/collections_controller.dart';
 import '../../collections/views/receive_payment_sheet.dart';
+import '../../orders/models/sales_order.dart';
+import '../../orders/views/create_order_view.dart';
+import '../../orders/views/order_detail_view.dart';
 import '../controllers/customer_detail_controller.dart';
 import '../controllers/customer_list_controller.dart';
 import '../models/customer.dart';
@@ -47,6 +50,25 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
     return role != null && Permissions.canRecordPayments(role);
   }
 
+  bool _canCreateOrders() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canCreateOrders(role);
+  }
+
+  Future<void> _openCreateOrder(Customer cust) async {
+    final created = await Get.to<SalesOrder?>(
+      () => CreateOrderView(initialCustomer: cust),
+    );
+    if (created != null) {
+      controller.fetchCustomerDetails(widget.customerId);
+      if (Get.isRegistered<CustomerListController>()) {
+        Get.find<CustomerListController>().refreshList();
+      }
+      Get.to<void>(() => OrderDetailView(orderId: created.id));
+    }
+  }
+
   void _openReceivePayment(Customer cust) {
     showReceivePaymentSheet(
       context,
@@ -75,24 +97,47 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
         actions: [
           Obx(() {
             final cust = controller.customer.value;
-            if (cust != null && _canManageCustomers()) {
-              return IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Edit Customer',
-                onPressed: () async {
-                  final updated = await Get.to<Customer?>(
-                    () => CustomerFormView(customer: cust),
-                  );
-                  if (updated != null) {
-                    controller.fetchCustomerDetails(widget.customerId);
-                    if (Get.isRegistered<CustomerListController>()) {
-                      Get.find<CustomerListController>().refreshList();
-                    }
-                  }
-                },
-              );
-            }
-            return const SizedBox.shrink();
+            if (cust == null) return const SizedBox.shrink();
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_canCreateOrders())
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: TextButton.icon(
+                      key: const Key('customer-detail-new-order'),
+                      onPressed: () => _openCreateOrder(cust),
+                      icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                      label: const Text(
+                        'New order',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 36),
+                      ),
+                    ),
+                  ),
+                if (_canManageCustomers())
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Edit Customer',
+                    onPressed: () async {
+                      final updated = await Get.to<Customer?>(
+                        () => CustomerFormView(customer: cust),
+                      );
+                      if (updated != null) {
+                        controller.fetchCustomerDetails(widget.customerId);
+                        if (Get.isRegistered<CustomerListController>()) {
+                          Get.find<CustomerListController>().refreshList();
+                        }
+                      }
+                    },
+                  ),
+              ],
+            );
           }),
         ],
       ),
@@ -183,14 +228,16 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
                         value: cust.address ?? 'Not specified',
                       ),
                       const SizedBox(height: 8),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Icon(
                             Icons.credit_card_outlined,
                             size: 18,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 8),
                           Text(
                             'Credit Limit: ',
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -429,19 +476,28 @@ class _CustomerDetailViewState extends State<CustomerDetailView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, size: 20, color: color),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    ?action,
+                  ],
                 ),
               ),
-              ?action,
             ],
           ),
           const SizedBox(height: 8),

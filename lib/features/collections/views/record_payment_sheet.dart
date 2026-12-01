@@ -79,7 +79,7 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
         widget.onSuccess?.call(payment);
         Get.snackbar(
           'Payment Recorded',
-          'Successfully received ৳ ${payment.amount}. New Outstanding: ৳ ${payment.outstandingAmount ?? '0.00'}',
+          'Successfully received ${formatMoneyString(payment.amount)}. New Outstanding: ${formatMoneyString(payment.outstandingAmount ?? '0.00')}',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.green.shade800,
           colorText: Colors.white,
@@ -212,7 +212,7 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 TextField(
                   controller: _referenceController,
                   decoration: const InputDecoration(
-                    labelText: 'Reference / Receipt No. (Optional)',
+                    labelText: 'Cheque / Transaction Ref. (Optional)',
                     hintText: 'e.g. CHEQUE-9812, TXN-001',
                     prefixIcon: Icon(Icons.receipt_long_outlined),
                     border: OutlineInputBorder(),

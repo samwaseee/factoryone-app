@@ -155,9 +155,9 @@ class _OrderDetailViewState extends State<OrderDetailView> {
             children: [
               Text(apiEx.message),
               const SizedBox(height: 12),
-              Text('Credit Limit: ৳ ${data['credit_limit']}'),
-              Text('Current Outstanding: ৳ ${data['outstanding']}'),
-              Text('Order Total: ৳ ${data['order_total']}'),
+              Text('Credit Limit: ${formatMoneyString(data['credit_limit']?.toString())}'),
+              Text('Current Outstanding: ${formatMoneyString(data['outstanding']?.toString())}'),
+              Text('Order Total: ${formatMoneyString(data['order_total']?.toString())}'),
               const SizedBox(height: 12),
               const Text(
                 'Hint: Collecting payment now or reducing order total can resolve this credit limit restriction.',
@@ -350,7 +350,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                                     ],
                                   ),
                                   Text(
-                                    '${item.quantity} ${item.unit ?? ''} × ৳ ${item.unitPrice}',
+                                    '${item.quantity} ${item.unit ?? ''} × ${formatMoneyString(item.unitPrice)}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
@@ -652,7 +652,7 @@ class _ConfirmOrderSheetState extends State<_ConfirmOrderSheet> {
                   controller: _referenceController,
                   enabled: !_isSubmitting,
                   decoration: const InputDecoration(
-                    labelText: 'Reference / Receipt No. (Optional)',
+                    labelText: 'Cheque / Transaction Ref. (Optional)',
                     hintText: 'e.g. TXN-001',
                     border: OutlineInputBorder(),
                   ),

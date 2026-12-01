@@ -2,13 +2,42 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/permissions.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../orders/models/sales_order.dart';
+import '../../orders/views/create_order_view.dart';
+import '../../orders/views/order_detail_view.dart';
+import '../../stock/models/warehouse.dart';
 import '../controllers/availability_controller.dart';
 import '../models/stock_availability.dart';
-import '../../stock/models/warehouse.dart';
 
 class AvailabilityView extends GetView<AvailabilityController> {
-  const AvailabilityView({super.key});
+  const AvailabilityView({super.key, this.createOrderBuilder});
+
+  final Widget Function(StockAvailability item)? createOrderBuilder;
+
+  bool _canCreateOrder() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canCreateOrders(role);
+  }
+
+  Future<void> _openCreateOrder(StockAvailability item) async {
+    final created = await Get.to<SalesOrder?>(
+      () => createOrderBuilder?.call(item) ??
+          CreateOrderView(
+            initialWarehouse: Warehouse(
+              id: item.warehouseId,
+              name: item.warehouseName,
+            ),
+            initialAvailability: item,
+          ),
+    );
+    if (created != null) {
+      Get.to<void>(() => OrderDetailView(orderId: created.id));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,38 +190,55 @@ class AvailabilityView extends GetView<AvailabilityController> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'Unit Price: ',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.outline,
+                            Expanded(
+                              child: Wrap(
+                                spacing: 12,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Unit Price: ',
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.outline,
+                                        ),
+                                      ),
+                                      MoneyText(
+                                        amount: item.unitPrice,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                MoneyText(
-                                  amount: item.unitPrice,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ],
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Available: ',
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.outline,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${item.availableQuantity} ${item.unit}',
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: _getStatusColor(item.availabilityStatus),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                            Row(
-                              children: [
-                                Text(
-                                  'Available: ',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.outline,
-                                  ),
-                                ),
-                                Text(
-                                  '${item.availableQuantity} ${item.unit}',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: _getStatusColor(item.availabilityStatus),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            if (_canCreateOrder())
+                              IconButton(
+                                tooltip: 'Create order',
+                                icon: const Icon(Icons.add_shopping_cart_rounded),
+                                onPressed: () => _openCreateOrder(item),
+                              ),
                           ],
                         ),
                       ],
