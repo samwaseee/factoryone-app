@@ -11,6 +11,8 @@ import 'package:factoryone/features/auth/repositories/auth_repository.dart';
 import 'package:factoryone/features/auth/repositories/health_repository.dart';
 import 'package:factoryone/features/auth/views/login_view.dart';
 
+const fakeDemoPassword = 'fake-demo-password';
+
 class FakeHealthRepoForWidgetTest extends HealthRepository {
   FakeHealthRepoForWidgetTest({this.isHealthy = true});
   bool isHealthy;
@@ -147,7 +149,7 @@ void main() {
       expect(readySignInButton.onPressed, isNotNull);
     });
 
-    testWidgets('demo section is shown by default using static demo accounts', (tester) async {
+    testWidgets('demo section is shown when a password is configured', (tester) async {
       final authRepo = FakeAuthRepoForWidgetTest();
       final healthRepo = FakeHealthRepoForWidgetTest();
       final controller = AuthController(
@@ -157,7 +159,9 @@ void main() {
       );
       Get.put<AuthController>(controller);
 
-      await tester.pumpWidget(const GetMaterialApp(home: LoginView()));
+      await tester.pumpWidget(
+        const GetMaterialApp(home: LoginView(demoPassword: fakeDemoPassword)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Demo Accounts'), findsOneWidget);
@@ -184,7 +188,9 @@ void main() {
       );
       Get.put<AuthController>(controller);
 
-      await tester.pumpWidget(const GetMaterialApp(home: LoginView()));
+      await tester.pumpWidget(
+        const GetMaterialApp(home: LoginView(demoPassword: fakeDemoPassword)),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(ActionChip, 'Manager (Manager)'));
@@ -192,7 +198,7 @@ void main() {
 
       final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields[0].controller!.text, 'manager@factoryone.com');
-      expect(fields[1].controller!.text, kStaticDemoAccounts.first.password);
+      expect(fields[1].controller!.text, fakeDemoPassword);
     });
 
     testWidgets('with showDemoAccounts false there is no demo section', (tester) async {
