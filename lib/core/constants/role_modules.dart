@@ -129,7 +129,6 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('products'),
     ModuleItem.findByKey('transfers'),
     ModuleItem.findByKey('approvals'),
-    ModuleItem.findByKey('leave'),
   ],
   AppRole.employee: [
     ModuleItem.findByKey('leave'),

@@ -15,20 +15,60 @@ class CollectionsController extends GetxController {
   final isMoreLoading = false.obs;
   final errorMessage = RxnString();
 
-  int? filterCustomerId;
-  int? filterOrderId;
+  final filterCustomerId = RxnInt();
+  final filterOrderId = RxnInt();
+  final filterFrom = RxnString();
+  final filterTo = RxnString();
 
   int _page = 1;
   final int _limit = 20;
   final hasMore = false.obs;
 
+  int _fetchGeneration = 0;
+
+  bool get hasActiveFilters =>
+      filterCustomerId.value != null ||
+      filterOrderId.value != null ||
+      (filterFrom.value != null && filterFrom.value!.trim().isNotEmpty) ||
+      (filterTo.value != null && filterTo.value!.trim().isNotEmpty);
+
   @override
   void onInit() {
     super.onInit();
+    // Check if arguments passed initial filters (e.g. from dashboard Today filter)
+    final args = Get.arguments;
+    if (args is Map) {
+      if (args['customer_id'] != null) {
+        filterCustomerId.value = int.tryParse(args['customer_id'].toString());
+      }
+      if (args['from'] != null) {
+        filterFrom.value = args['from'].toString();
+      }
+      if (args['to'] != null) {
+        filterTo.value = args['to'].toString();
+      }
+    }
+    fetchPayments(refresh: true);
+  }
+
+  void setFilters({int? customerId, int? orderId, String? from, String? to}) {
+    filterCustomerId.value = customerId;
+    filterOrderId.value = orderId;
+    filterFrom.value = from;
+    filterTo.value = to;
+    fetchPayments(refresh: true);
+  }
+
+  void clearFilters() {
+    filterCustomerId.value = null;
+    filterOrderId.value = null;
+    filterFrom.value = null;
+    filterTo.value = null;
     fetchPayments(refresh: true);
   }
 
   Future<void> fetchPayments({bool refresh = false}) async {
+    final currentGeneration = ++_fetchGeneration;
     final targetPage = refresh ? 1 : _page + 1;
 
     if (targetPage == 1) {
@@ -40,11 +80,15 @@ class CollectionsController extends GetxController {
 
     try {
       final res = await _repository.getPayments(
-        customerId: filterCustomerId,
-        orderId: filterOrderId,
+        customerId: filterCustomerId.value,
+        orderId: filterOrderId.value,
+        from: filterFrom.value,
+        to: filterTo.value,
         page: targetPage,
         limit: _limit,
       );
+
+      if (currentGeneration != _fetchGeneration) return; // Ignore stale response
 
       if (targetPage == 1) {
         payments.value = res.items;
@@ -55,11 +99,14 @@ class CollectionsController extends GetxController {
       _page = targetPage;
       hasMore.value = payments.length < res.total;
     } catch (e) {
+      if (currentGeneration != _fetchGeneration) return;
       final apiEx = ApiException.fromDioException(e);
       errorMessage.value = apiEx.message;
     } finally {
-      isLoading.value = false;
-      isMoreLoading.value = false;
+      if (currentGeneration == _fetchGeneration) {
+        isLoading.value = false;
+        isMoreLoading.value = false;
+      }
     }
   }
 

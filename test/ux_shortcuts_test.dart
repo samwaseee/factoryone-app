@@ -72,6 +72,9 @@ class FakeOrderListController extends GetxController implements OrderListControl
   final RxString selectedStatus = 'all'.obs;
 
   @override
+  final RxBool isUnpaid = false.obs;
+
+  @override
   Future<void> refreshList() async {}
 
   @override
@@ -79,6 +82,9 @@ class FakeOrderListController extends GetxController implements OrderListControl
 
   @override
   void filterByStatus(String status) => selectedStatus.value = status;
+
+  @override
+  void toggleUnpaid(bool value) => isUnpaid.value = value;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -122,30 +128,12 @@ class FakeAvailabilityController extends GetxController implements AvailabilityC
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class FakeCollectionsController extends GetxController implements CollectionsController {
-  @override
-  final RxList<Payment> payments = <Payment>[].obs;
-
-  @override
-  final RxBool isLoading = false.obs;
-
-  @override
-  final RxBool isMoreLoading = false.obs;
-
-  @override
-  final RxBool hasMore = false.obs;
-
-  @override
-  final RxnString errorMessage = RxnString();
-
+class FakeCollectionsController extends CollectionsController {
   @override
   Future<void> refreshList() async {}
 
   @override
   Future<void> loadNextPage() async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class FakeCustomerDetailController extends GetxController implements CustomerDetailController {

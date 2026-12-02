@@ -22,6 +22,8 @@ class OrderRepository {
     String? status,
     int? customerId,
     bool? mine,
+    String? search,
+    bool? unpaid,
     int page = 1,
     int limit = 20,
   }) async {
@@ -33,6 +35,8 @@ class OrderRepository {
       if (status != null && status != 'all') query['status'] = status;
       if (customerId != null) query['customer_id'] = customerId;
       if (mine == true) query['mine'] = true;
+      if (search != null && search.trim().isNotEmpty) query['search'] = search.trim();
+      if (unpaid == true) query['payment'] = 'unpaid';
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/sales-orders',

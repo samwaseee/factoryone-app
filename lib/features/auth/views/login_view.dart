@@ -269,16 +269,16 @@ class _LoginViewState extends State<LoginView> {
                     // Login Credentials Form Fields
                     TextFormField(
                       controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
+                      keyboardType: TextInputType.text,
                       textInputAction: TextInputAction.next,
                       style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
                       decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
+                        labelText: 'Email or Employee ID',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email is required';
+                          return 'Email or Employee ID is required';
                         }
                         return null;
                       },

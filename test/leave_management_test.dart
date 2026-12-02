@@ -232,9 +232,12 @@ void main() {
       final managerModules = roleModules[AppRole.manager]!.map((m) => m.key).toList();
       expect(managerModules, containsAll(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']));
 
-      // Admin has all modules
+      // Admin has all operational modules except leave
       final adminModules = roleModules[AppRole.admin]!.map((m) => m.key).toList();
-      expect(adminModules, containsAll(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'leave']));
+      expect(adminModules, containsAll(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']));
+      expect(adminModules, isNot(contains('leave')));
+      expect(Permissions.canRequestLeave(AppRole.admin), isFalse);
+      expect(Permissions.canRequestLeave(AppRole.employee), isTrue);
 
       // Transporter has no modules
       expect(roleModules[AppRole.transporter], isEmpty);
