@@ -14,7 +14,7 @@ import 'order_detail_view.dart';
 class OrderListView extends GetView<OrderListController> {
   const OrderListView({super.key});
 
-  static const bool _supportsServerSearch = false;
+  static const bool _supportsServerSearch = true;
 
   bool _canCreateOrder() {
     final authController = Get.find<AuthController>();
@@ -32,8 +32,7 @@ class OrderListView extends GetView<OrderListController> {
       ),
       body: Column(
         children: [
-          // Search Field and Unpaid filter chip are ready in controller/repository for server-side search & unpaid filtering,
-          // but hidden until backend supports them to avoid filtering only loaded local pages.
+          // Search Field
           if (_supportsServerSearch) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -43,36 +42,48 @@ class OrderListView extends GetView<OrderListController> {
               ),
             ),
           ],
-          // Filter Chips
+          // Filter Chips & Unpaid chip
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Obx(() {
-              final currentStatus = controller.selectedStatus.value;
-              final filterOptions = [
-                {'key': 'all', 'label': 'All Orders'},
-                {'key': 'draft', 'label': 'Draft'},
-                {'key': 'confirmed', 'label': 'Confirmed'},
-                {'key': 'cancelled', 'label': 'Cancelled'},
-                // 'unpaid' filter chip hidden until backend supports payment=unpaid parameter
-              ];
+            child: Row(
+              children: [
+                Obx(() {
+                  final currentStatus = controller.selectedStatus.value;
+                  final filterOptions = [
+                    {'key': 'all', 'label': 'All Orders'},
+                    {'key': 'draft', 'label': 'Draft'},
+                    {'key': 'confirmed', 'label': 'Confirmed'},
+                    {'key': 'cancelled', 'label': 'Cancelled'},
+                  ];
 
-              return Row(
-                children: filterOptions.map((opt) {
-                  final isSelected = currentStatus == opt['key'];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(opt['label']!),
-                      selected: isSelected,
-                      onSelected: (val) {
-                        if (val) controller.filterByStatus(opt['key']!);
-                      },
-                    ),
+                  return Row(
+                    children: filterOptions.map((opt) {
+                      final isSelected = currentStatus == opt['key'];
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(opt['label']!),
+                          selected: isSelected,
+                          onSelected: (val) {
+                            if (val) controller.filterByStatus(opt['key']!);
+                          },
+                        ),
+                      );
+                    }).toList(),
                   );
-                }).toList(),
-              );
-            }),
+                }),
+                const SizedBox(width: 4),
+                Obx(() {
+                  final isUnpaid = controller.isUnpaid.value;
+                  return FilterChip(
+                    label: const Text('Unpaid'),
+                    selected: isUnpaid,
+                    onSelected: (val) => controller.toggleUnpaid(val),
+                  );
+                }),
+              ],
+            ),
           ),
           Expanded(
             child: Obx(() {
@@ -89,6 +100,7 @@ class OrderListView extends GetView<OrderListController> {
                 emptyMessage: 'There are no sales orders matching your selection.',
                 emptyIcon: Icons.shopping_bag_outlined,
                 itemBuilder: (context, order, index) {
+                  final isConfirmed = order.status.toLowerCase() == 'confirmed';
                   final totalDec = Decimal.tryParse(order.totalAmount) ?? Decimal.zero;
                   final paidDec = Decimal.tryParse(order.paidAmount ?? '0.00') ?? Decimal.zero;
                   final outDec = Decimal.tryParse(order.outstandingAmount ?? order.totalAmount) ?? (totalDec - paidDec);
@@ -140,26 +152,32 @@ class OrderListView extends GetView<OrderListController> {
                                 color: theme.colorScheme.outline,
                               ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'Total: ${formatMoneyString(order.totalAmount)}',
-                                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  'Paid: ${formatMoneyString(order.paidAmount ?? '0.00')}',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.green.shade700),
-                                ),
-                                Text(
-                                  'Outstanding: ${formatMoneyString(outDec.toStringAsFixed(2))}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: outDec > Decimal.zero ? Colors.orange.shade800 : theme.colorScheme.outline,
+                            if (isConfirmed)
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'Total: ${formatMoneyString(order.totalAmount)}',
+                                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                                   ),
-                                ),
-                              ],
-                            ),
+                                  Text(
+                                    'Paid: ${formatMoneyString(order.paidAmount ?? '0.00')}',
+                                    style: theme.textTheme.bodySmall?.copyWith(color: Colors.green.shade700),
+                                  ),
+                                  Text(
+                                    'Outstanding: ${formatMoneyString(outDec.toStringAsFixed(2))}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: outDec > Decimal.zero ? Colors.orange.shade800 : theme.colorScheme.outline,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              Text(
+                                'Total: ${formatMoneyString(order.totalAmount)}',
+                                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                              ),
                           ],
                         ),
                       ],

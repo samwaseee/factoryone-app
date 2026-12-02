@@ -14,12 +14,15 @@ class OrderListController extends GetxController {
   final isLoading = false.obs;
   final isMoreLoading = false.obs;
   final errorMessage = RxnString();
-  final selectedStatus = 'all'.obs; // all, draft, confirmed, cancelled, unpaid
+  final selectedStatus = 'all'.obs; // all, draft, confirmed, cancelled
+  final isUnpaid = false.obs;
   final searchQuery = ''.obs;
 
   int _page = 1;
   final int _limit = 20;
   final hasMore = false.obs;
+
+  int _fetchGeneration = 0;
 
   @override
   void onInit() {
@@ -34,6 +37,13 @@ class OrderListController extends GetxController {
     }
   }
 
+  void toggleUnpaid(bool value) {
+    if (isUnpaid.value != value) {
+      isUnpaid.value = value;
+      fetchOrders(refresh: true);
+    }
+  }
+
   void setSearchQuery(String query) {
     if (searchQuery.value != query) {
       searchQuery.value = query;
@@ -42,6 +52,7 @@ class OrderListController extends GetxController {
   }
 
   Future<void> fetchOrders({bool refresh = false}) async {
+    final currentGeneration = ++_fetchGeneration;
     final targetPage = refresh ? 1 : _page + 1;
 
     if (targetPage == 1) {
@@ -52,15 +63,16 @@ class OrderListController extends GetxController {
     errorMessage.value = null;
 
     try {
-      final isUnpaid = selectedStatus.value == 'unpaid';
-      final apiStatus = isUnpaid ? null : (selectedStatus.value == 'all' ? null : selectedStatus.value);
+      final apiStatus = selectedStatus.value == 'all' ? null : selectedStatus.value;
       final res = await _repository.getOrders(
         status: apiStatus,
         search: searchQuery.value.trim().isNotEmpty ? searchQuery.value : null,
-        unpaid: isUnpaid ? true : null,
+        unpaid: isUnpaid.value ? true : null,
         page: targetPage,
         limit: _limit,
       );
+
+      if (currentGeneration != _fetchGeneration) return; // Ignore stale response
 
       if (targetPage == 1) {
         orders.value = res.items;
@@ -71,11 +83,14 @@ class OrderListController extends GetxController {
       _page = targetPage;
       hasMore.value = orders.length < res.total;
     } catch (e) {
+      if (currentGeneration != _fetchGeneration) return;
       final apiEx = ApiException.fromDioException(e);
       errorMessage.value = apiEx.message;
     } finally {
-      isLoading.value = false;
-      isMoreLoading.value = false;
+      if (currentGeneration == _fetchGeneration) {
+        isLoading.value = false;
+        isMoreLoading.value = false;
+      }
     }
   }
 

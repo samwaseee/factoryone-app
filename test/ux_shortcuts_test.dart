@@ -72,6 +72,9 @@ class FakeOrderListController extends GetxController implements OrderListControl
   final RxString selectedStatus = 'all'.obs;
 
   @override
+  final RxBool isUnpaid = false.obs;
+
+  @override
   Future<void> refreshList() async {}
 
   @override
@@ -79,6 +82,9 @@ class FakeOrderListController extends GetxController implements OrderListControl
 
   @override
   void filterByStatus(String status) => selectedStatus.value = status;
+
+  @override
+  void toggleUnpaid(bool value) => isUnpaid.value = value;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
