@@ -1,4 +1,5 @@
-// ignore: deprecated_member_use
+// ignore_for_file: deprecated_member_use
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -257,8 +258,8 @@ class DashboardView extends GetView<DashboardController> {
                               _buildKpiCard(
                                 context,
                                 width: cardWidth,
-                                title:
-                                    'Today Sales (${summary.sales!.todayOrders} orders)',
+                                title: "Today's Sales",
+                                subtitle: _ordersCountLabel(summary.sales!.todayOrders),
                                 amount: summary.sales!.todayTotal,
                                 color: AppTheme.primaryAccent,
                                 icon: Icons.today_rounded,
@@ -270,8 +271,8 @@ class DashboardView extends GetView<DashboardController> {
                               _buildKpiCard(
                                 context,
                                 width: cardWidth,
-                                title:
-                                    'Month Sales (${summary.sales!.monthOrders} orders)',
+                                title: 'This Month',
+                                subtitle: _ordersCountLabel(summary.sales!.monthOrders),
                                 amount: summary.sales!.monthTotal,
                                 color: const Color(0xFF4F46E5), // Indigo 600
                                 icon: Icons.calendar_month_rounded,
@@ -554,8 +555,17 @@ class DashboardView extends GetView<DashboardController> {
     );
   }
 
+  String _ordersCountLabel(int count) {
+    return '$count ${count == 1 ? 'order' : 'orders'}';
+  }
+
   String _customerCountLabel(int count) {
     return '$count ${count == 1 ? 'customer' : 'customers'}';
+  }
+
+  bool _isAmountZero(String amount) {
+    final dec = Decimal.tryParse(amount.trim());
+    return dec == null || dec == Decimal.zero;
   }
 
   Widget _buildKpiCard(
@@ -569,21 +579,25 @@ class DashboardView extends GetView<DashboardController> {
     VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
+    final isZero = _isAmountZero(amount);
+    final displayColor = isZero ? AppTheme.textSecondary : color;
+
     return SizedBox(
       width: width,
+      height: 104,
       child: AppCard(
         onTap: onTap,
         backgroundColor: Colors.white,
         borderColor: AppTheme.borderColor,
         padding: const EdgeInsets.all(12),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 18, color: color),
+                Icon(icon, size: 18, color: displayColor),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -597,7 +611,7 @@ class DashboardView extends GetView<DashboardController> {
                           fontWeight: FontWeight.w600,
                           fontSize: 11,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (subtitle != null)
@@ -614,17 +628,16 @@ class DashboardView extends GetView<DashboardController> {
                   ),
                 ),
                 if (onTap != null)
-                  Icon(Icons.chevron_right_rounded, size: 18, color: color),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: displayColor),
               ],
             ),
-            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: MoneyText(
                 amount: amount,
                 fontSize: 16,
-                color: color,
+                color: displayColor,
                 fontWeight: FontWeight.bold,
               ),
             ),

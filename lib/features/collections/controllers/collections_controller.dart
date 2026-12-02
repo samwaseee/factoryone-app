@@ -16,6 +16,7 @@ class CollectionsController extends GetxController {
   final errorMessage = RxnString();
 
   final filterCustomerId = RxnInt();
+  final filterCustomerName = RxnString();
   final filterOrderId = RxnInt();
   final filterFrom = RxnString();
   final filterTo = RxnString();
@@ -41,6 +42,9 @@ class CollectionsController extends GetxController {
       if (args['customer_id'] != null) {
         filterCustomerId.value = int.tryParse(args['customer_id'].toString());
       }
+      if (args['customer_name'] != null) {
+        filterCustomerName.value = args['customer_name'].toString();
+      }
       if (args['from'] != null) {
         filterFrom.value = args['from'].toString();
       }
@@ -51,8 +55,19 @@ class CollectionsController extends GetxController {
     fetchPayments(refresh: true);
   }
 
-  void setFilters({int? customerId, int? orderId, String? from, String? to}) {
+  void setFilters({
+    int? customerId,
+    String? customerName,
+    int? orderId,
+    String? from,
+    String? to,
+  }) {
     filterCustomerId.value = customerId;
+    if (customerName != null) {
+      filterCustomerName.value = customerName;
+    } else if (customerId == null) {
+      filterCustomerName.value = null;
+    }
     filterOrderId.value = orderId;
     filterFrom.value = from;
     filterTo.value = to;
@@ -61,6 +76,7 @@ class CollectionsController extends GetxController {
 
   void clearFilters() {
     filterCustomerId.value = null;
+    filterCustomerName.value = null;
     filterOrderId.value = null;
     filterFrom.value = null;
     filterTo.value = null;

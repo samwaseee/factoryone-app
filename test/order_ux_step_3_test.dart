@@ -27,7 +27,6 @@ class _FakeAuthController extends GetxController implements AuthController {
 class _FakeGetOrdersAdapter implements HttpClientAdapter {
   Map<String, dynamic>? lastQueryParameters;
   int callCount = 0;
-  Duration delay = Duration.zero;
 
   @override
   Future<ResponseBody> fetch(
@@ -37,10 +36,6 @@ class _FakeGetOrdersAdapter implements HttpClientAdapter {
   ) async {
     callCount++;
     lastQueryParameters = options.queryParameters;
-
-    if (delay > Duration.zero) {
-      await Future.delayed(delay);
-    }
 
     final responseBody = jsonEncode({
       'success': true,
@@ -78,6 +73,76 @@ class _FakeGetOrdersAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _StaleResponseTestAdapter implements HttpClientAdapter {
+  int callCount = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    callCount++;
+    final currentCall = callCount;
+
+    if (currentCall == 1) {
+      // First request takes longer to respond
+      await Future.delayed(const Duration(milliseconds: 150));
+      final responseBody = jsonEncode({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 101,
+              'order_no': 'SO-STALE-OLD',
+              'customer_id': 1,
+              'warehouse_id': 1,
+              'status': 'confirmed',
+              'total_amount': '100.00',
+              'created_by': 1,
+              'created_at': '2026-03-01T00:00:00Z',
+            }
+          ],
+          'page': 1,
+          'limit': 20,
+          'total': 1,
+        }
+      });
+      return ResponseBody.fromString(responseBody, 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    } else {
+      // Second request responds immediately
+      final responseBody = jsonEncode({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 202,
+              'order_no': 'SO-FRESH-NEW',
+              'customer_id': 1,
+              'warehouse_id': 1,
+              'status': 'confirmed',
+              'total_amount': '200.00',
+              'created_by': 1,
+              'created_at': '2026-03-01T00:00:00Z',
+            }
+          ],
+          'page': 1,
+          'limit': 20,
+          'total': 1,
+        }
+      });
+      return ResponseBody.fromString(responseBody, 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    }
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   group('Order UX Step 3 Tests', () {
     test('OrderRepository.getOrders sends search and payment=unpaid parameters', () async {
@@ -93,23 +158,25 @@ void main() {
       expect(adapter.lastQueryParameters!['payment'], 'unpaid');
     });
 
-    test('OrderListController ignores stale responses', () async {
-      final adapter = _FakeGetOrdersAdapter()..delay = const Duration(milliseconds: 100);
+    test('OrderListController ignores stale responses when older request finishes after newer request', () async {
+      final adapter = _StaleResponseTestAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
       final apiClient = ApiClient(customDio: dio, readToken: () async => null);
       final repo = OrderRepository(apiClient: apiClient);
 
       final controller = OrderListController(repository: repo);
 
-      // Trigger two rapid requests
+      // Trigger first request (which takes 150ms)
       final future1 = controller.fetchOrders(refresh: true);
+      // Trigger second request immediately after (which finishes in 0ms)
       final future2 = controller.fetchOrders(refresh: true);
 
       await Future.wait([future1, future2]);
 
-      // Controller should successfully finish without getting confused by stale responses
+      // Verify that orders list contains the fresh data and NOT the stale old data from request 1
       expect(controller.orders.length, 1);
-      expect(adapter.callCount, 2);
+      expect(controller.orders.first.orderNo, 'SO-FRESH-NEW');
+      expect(controller.orders.any((o) => o.orderNo == 'SO-STALE-OLD'), isFalse);
     });
 
     testWidgets('Order row display per status (confirmed shows total/paid/outstanding, draft/cancelled show only total)', (tester) async {
