@@ -88,18 +88,13 @@ class _LoginViewState extends State<LoginView> {
                   children: [
                     // Brand Header Icon
                     Center(
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryLight,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppTheme.borderColor),
-                        ),
-                        child: Icon(
-                          Icons.factory_rounded,
-                          size: 40,
-                          color: theme.colorScheme.primary,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.asset(
+                          'assets/icon/icon.png',
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
