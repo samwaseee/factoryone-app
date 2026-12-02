@@ -14,7 +14,8 @@ class OrderListController extends GetxController {
   final isLoading = false.obs;
   final isMoreLoading = false.obs;
   final errorMessage = RxnString();
-  final selectedStatus = 'all'.obs; // all, draft, confirmed, cancelled
+  final selectedStatus = 'all'.obs; // all, draft, confirmed, cancelled, unpaid
+  final searchQuery = ''.obs;
 
   int _page = 1;
   final int _limit = 20;
@@ -33,6 +34,13 @@ class OrderListController extends GetxController {
     }
   }
 
+  void setSearchQuery(String query) {
+    if (searchQuery.value != query) {
+      searchQuery.value = query;
+      fetchOrders(refresh: true);
+    }
+  }
+
   Future<void> fetchOrders({bool refresh = false}) async {
     final targetPage = refresh ? 1 : _page + 1;
 
@@ -44,8 +52,12 @@ class OrderListController extends GetxController {
     errorMessage.value = null;
 
     try {
+      final isUnpaid = selectedStatus.value == 'unpaid';
+      final apiStatus = isUnpaid ? null : (selectedStatus.value == 'all' ? null : selectedStatus.value);
       final res = await _repository.getOrders(
-        status: selectedStatus.value,
+        status: apiStatus,
+        search: searchQuery.value.trim().isNotEmpty ? searchQuery.value : null,
+        unpaid: isUnpaid ? true : null,
         page: targetPage,
         limit: _limit,
       );

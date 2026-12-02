@@ -15,12 +15,12 @@ class AuthRepository {
   final ApiClient _apiClient;
   final SecureTokenStorage _tokenStorage;
 
-  Future<User> login(String email, String password) async {
+  Future<User> login(String identifier, String password) async {
     try {
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
         '/auth/login',
         data: {
-          'email': email,
+          'identifier': identifier,
           'password': password,
         },
       );

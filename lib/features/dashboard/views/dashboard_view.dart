@@ -262,6 +262,10 @@ class DashboardView extends GetView<DashboardController> {
                                 amount: summary.sales!.todayTotal,
                                 color: AppTheme.primaryAccent,
                                 icon: Icons.today_rounded,
+                                onTap: controller.accessibleModules.any((m) => m.key == 'orders')
+                                    ? () => Get.toNamed<void>(AppRoutes.orders)
+                                        ?.then((_) => controller.refreshDashboard())
+                                    : null,
                               ),
                               _buildKpiCard(
                                 context,
@@ -271,6 +275,10 @@ class DashboardView extends GetView<DashboardController> {
                                 amount: summary.sales!.monthTotal,
                                 color: const Color(0xFF4F46E5), // Indigo 600
                                 icon: Icons.calendar_month_rounded,
+                                onTap: controller.accessibleModules.any((m) => m.key == 'orders')
+                                    ? () => Get.toNamed<void>(AppRoutes.orders)
+                                        ?.then((_) => controller.refreshDashboard())
+                                    : null,
                               ),
                             ],
                             if (summary.collections != null)
@@ -281,6 +289,16 @@ class DashboardView extends GetView<DashboardController> {
                                 amount: summary.collections!.todayTotal,
                                 color: AppTheme.successColor,
                                 icon: Icons.payments_rounded,
+                                onTap: controller.accessibleModules.any((m) => m.key == 'collections')
+                                    ? () {
+                                        final now = DateTime.now();
+                                        final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+                                        Get.toNamed<void>(
+                                          AppRoutes.collections,
+                                          arguments: {'from': todayStr, 'to': todayStr},
+                                        )?.then((_) => controller.refreshDashboard());
+                                      }
+                                    : null,
                               ),
                             if (summary.receivables != null)
                               _buildKpiCard(

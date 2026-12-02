@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -12,6 +13,8 @@ import 'order_detail_view.dart';
 
 class OrderListView extends GetView<OrderListController> {
   const OrderListView({super.key});
+
+  static const bool _supportsServerSearch = false;
 
   bool _canCreateOrder() {
     final authController = Get.find<AuthController>();
@@ -29,6 +32,17 @@ class OrderListView extends GetView<OrderListController> {
       ),
       body: Column(
         children: [
+          // Search Field and Unpaid filter chip are ready in controller/repository for server-side search & unpaid filtering,
+          // but hidden until backend supports them to avoid filtering only loaded local pages.
+          if (_supportsServerSearch) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: SearchField(
+                hintText: 'Search order no or customer...',
+                onChanged: (q) => controller.setSearchQuery(q),
+              ),
+            ),
+          ],
           // Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -40,6 +54,7 @@ class OrderListView extends GetView<OrderListController> {
                 {'key': 'draft', 'label': 'Draft'},
                 {'key': 'confirmed', 'label': 'Confirmed'},
                 {'key': 'cancelled', 'label': 'Cancelled'},
+                // 'unpaid' filter chip hidden until backend supports payment=unpaid parameter
               ];
 
               return Row(
@@ -74,6 +89,10 @@ class OrderListView extends GetView<OrderListController> {
                 emptyMessage: 'There are no sales orders matching your selection.',
                 emptyIcon: Icons.shopping_bag_outlined,
                 itemBuilder: (context, order, index) {
+                  final totalDec = Decimal.tryParse(order.totalAmount) ?? Decimal.zero;
+                  final paidDec = Decimal.tryParse(order.paidAmount ?? '0.00') ?? Decimal.zero;
+                  final outDec = Decimal.tryParse(order.outstandingAmount ?? order.totalAmount) ?? (totalDec - paidDec);
+
                   return AppCard(
                     onTap: () {
                       Get.to<void>(() => OrderDetailView(orderId: order.id));
@@ -113,6 +132,7 @@ class OrderListView extends GetView<OrderListController> {
                         const SizedBox(height: 8),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               _formatDate(order.createdAt),
@@ -120,10 +140,25 @@ class OrderListView extends GetView<OrderListController> {
                                 color: theme.colorScheme.outline,
                               ),
                             ),
-                            MoneyText(
-                              amount: order.totalAmount,
-                              fontSize: 16,
-                              color: theme.colorScheme.onSurface,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'Total: ${formatMoneyString(order.totalAmount)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  'Paid: ${formatMoneyString(order.paidAmount ?? '0.00')}',
+                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.green.shade700),
+                                ),
+                                Text(
+                                  'Outstanding: ${formatMoneyString(outDec.toStringAsFixed(2))}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: outDec > Decimal.zero ? Colors.orange.shade800 : theme.colorScheme.outline,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

@@ -141,11 +141,13 @@ void main() {
     test('role map for all 7 roles includes transfers, approvals, and leave where appropriate', () {
       expect(roleModules[AppRole.warehouse_officer]!.map((m) => m.key), containsAll(['transfers', 'leave']));
       expect(roleModules[AppRole.manager]!.map((m) => m.key), containsAll(['transfers', 'approvals', 'leave']));
-      expect(roleModules[AppRole.admin]!.map((m) => m.key), containsAll(['transfers', 'approvals', 'leave']));
+      expect(roleModules[AppRole.admin]!.map((m) => m.key), containsAll(['transfers', 'approvals']));
+      expect(roleModules[AppRole.admin]!.map((m) => m.key), isNot(contains('leave')));
       expect(roleModules[AppRole.sales_officer]!.map((m) => m.key), contains('leave'));
       expect(roleModules[AppRole.employee]!.map((m) => m.key), contains('leave'));
       expect(roleModules[AppRole.hr_officer]!.map((m) => m.key), containsAll(['approvals', 'leave']));
       expect(roleModules[AppRole.transporter], isEmpty);
+      expect(Permissions.canRequestLeave(AppRole.admin), isFalse);
     });
 
     test('transfer shortage warning logic with Decimal (equal, greater, less, 12.0001 vs 12.000, invalid)', () {

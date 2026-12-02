@@ -9,6 +9,7 @@ class User {
     required this.role,
     this.departmentId,
     this.managerId,
+    this.employeeId,
   });
 
   final String id;
@@ -17,6 +18,7 @@ class User {
   final AppRole role;
   final String? departmentId;
   final String? managerId;
+  final String? employeeId;
 
   factory User.fromJson(Map<String, dynamic> json) {
     final roleRaw = json['role']?.toString();
@@ -32,6 +34,7 @@ class User {
       role: role,
       departmentId: json['department_id']?.toString(),
       managerId: json['manager_id']?.toString(),
+      employeeId: json['employee_id']?.toString() ?? json['employeeId']?.toString(),
     );
   }
 
@@ -43,6 +46,7 @@ class User {
       'role': role.backendValue,
       'departmentId': departmentId,
       'managerId': managerId,
+      'employeeId': employeeId,
     };
   }
 
@@ -53,6 +57,7 @@ class User {
     AppRole? role,
     String? departmentId,
     String? managerId,
+    String? employeeId,
   }) {
     return User(
       id: id ?? this.id,
@@ -61,6 +66,7 @@ class User {
       role: role ?? this.role,
       departmentId: departmentId ?? this.departmentId,
       managerId: managerId ?? this.managerId,
+      employeeId: employeeId ?? this.employeeId,
     );
   }
 }

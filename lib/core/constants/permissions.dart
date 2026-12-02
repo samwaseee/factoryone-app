@@ -40,7 +40,7 @@ class Permissions {
   }
 
   static bool canRequestLeave(AppRole role) {
-    return true; // All authenticated employees can request leave
+    return role != AppRole.admin;
   }
 
   static bool canCancelTransfer(String? userId, int requestedBy, String status) {
