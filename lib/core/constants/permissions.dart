@@ -8,27 +8,27 @@ class Permissions {
   }
 
   static bool canReceiveStock(AppRole role) {
-    return role == AppRole.warehouse_officer || role == AppRole.admin;
+    return role == AppRole.warehouse_officer;
   }
 
   static bool canAdjustStock(AppRole role) {
-    return role == AppRole.warehouse_officer || role == AppRole.admin;
+    return role == AppRole.warehouse_officer;
   }
 
   static bool canManageCustomers(AppRole role) {
-    return role == AppRole.sales_officer || role == AppRole.manager || role == AppRole.admin;
+    return role == AppRole.sales_officer || role == AppRole.manager;
   }
 
   static bool canCreateOrders(AppRole role) {
-    return role == AppRole.sales_officer || role == AppRole.manager || role == AppRole.admin;
+    return role == AppRole.sales_officer || role == AppRole.manager;
   }
 
   static bool canRecordPayments(AppRole role) {
-    return role == AppRole.sales_officer || role == AppRole.manager || role == AppRole.admin;
+    return role == AppRole.sales_officer || role == AppRole.manager;
   }
 
   static bool canRequestTransfers(AppRole role) {
-    return role == AppRole.warehouse_officer || role == AppRole.admin;
+    return role == AppRole.warehouse_officer;
   }
 
   static bool canViewTransfers(AppRole role) {
