@@ -44,6 +44,7 @@ class AuthController extends GetxController {
   final currentUser = Rxn<User>();
   final isLoading = false.obs;
   final errorMessage = RxnString();
+  final authErrorCode = RxnString();
 
   final serverStatus = ServerStatus.checking.obs;
 
@@ -85,13 +86,55 @@ class AuthController extends GetxController {
   Future<void> login(String email, String password) async {
     isLoading.value = true;
     errorMessage.value = null;
+    authErrorCode.value = null;
 
     try {
       final user = await _repository.login(email.trim(), password);
       currentUser.value = user;
       Get.offAllNamed<void>(AppRoutes.dashboard);
     } catch (e) {
-      errorMessage.value = e.toString().replaceAll('Exception: ', '');
+      final apiEx = ApiException.fromDioException(e);
+      if (apiEx.statusCode == 403 && apiEx.code != null) {
+        authErrorCode.value = apiEx.code;
+        if (apiEx.code == 'ACCOUNT_PENDING') {
+          errorMessage.value = 'Your account is waiting for admin approval.';
+        } else if (apiEx.code == 'ACCOUNT_REJECTED') {
+          errorMessage.value = 'Your sign-up request was not approved. Contact your administrator.';
+        } else if (apiEx.code == 'ACCOUNT_DISABLED') {
+          errorMessage.value = 'This account has been disabled. Contact your administrator.';
+        } else {
+          errorMessage.value = apiEx.message;
+        }
+      } else {
+        errorMessage.value = apiEx.message;
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<String?> register({
+    required String name,
+    required String email,
+    String? phone,
+    required String password,
+    String? note,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      final message = await _repository.register(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+        note: note,
+      );
+      return message;
+    } catch (e) {
+      final apiEx = ApiException.fromDioException(e);
+      errorMessage.value = apiEx.message;
+      return null;
     } finally {
       isLoading.value = false;
     }

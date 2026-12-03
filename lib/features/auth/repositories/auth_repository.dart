@@ -50,6 +50,47 @@ class AuthRepository {
     }
   }
 
+  Future<String> register({
+    required String name,
+    required String email,
+    String? phone,
+    required String password,
+    String? note,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'name': name.trim(),
+        'email': email.trim(),
+        'password': password,
+      };
+      if (phone != null && phone.trim().isNotEmpty) {
+        payload['phone'] = phone.trim();
+      }
+      if (note != null && note.trim().isNotEmpty) {
+        payload['note'] = note.trim();
+      }
+
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/auth/register',
+        data: payload,
+      );
+
+      final resData = response.data;
+      final data = resData?['data'];
+      if (data is Map<String, dynamic> && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Request sent. An admin will review it and you will be able to log in after approval.';
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 429) {
+        throw const ApiException(statusCode: 429, message: 'Too many attempts, try again later');
+      }
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
   Future<User> me() async {
     try {
       final response = await _apiClient.dio.get<Map<String, dynamic>>('/auth/me');

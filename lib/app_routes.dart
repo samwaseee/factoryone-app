@@ -1,6 +1,7 @@
 abstract final class AppRoutes {
   static const splash = '/splash';
   static const login = '/login';
+  static const register = '/register';
   static const dashboard = '/dashboard';
   static const customers = '/customers';
   static const stock = '/stock';
@@ -13,5 +14,7 @@ abstract final class AppRoutes {
   static const approvals = '/approvals';
   static const notifications = '/notifications';
   static const leave = '/leave';
+  static const users = '/users';
+  static const audit = '/audit';
   static const comingSoon = '/coming-soon';
 }

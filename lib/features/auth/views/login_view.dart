@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app_routes.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/constants/app_roles.dart';
 import '../../../core/theme/app_theme.dart';
@@ -64,6 +65,7 @@ class _LoginViewState extends State<LoginView> {
       _passwordController.text = passwordToFill;
     });
     _authController.errorMessage.value = null;
+    _authController.authErrorCode.value = null;
   }
 
   @override
@@ -226,32 +228,37 @@ class _LoginViewState extends State<LoginView> {
                       return const SizedBox.shrink();
                     }),
 
-                    // Error Message Banner
+                    // Error Message / Calm Info Banner for 403 Codes
                     Obx(() {
                       final error = _authController.errorMessage.value;
+                      final code = _authController.authErrorCode.value;
                       if (error == null || error.isEmpty) {
                         return const SizedBox.shrink();
                       }
+                      final isInfo = code == 'ACCOUNT_PENDING' ||
+                          code == 'ACCOUNT_REJECTED' ||
+                          code == 'ACCOUNT_DISABLED';
+                      final bg = isInfo ? AppTheme.infoContainer : AppTheme.errorContainer;
+                      final fg = isInfo ? AppTheme.infoColor : AppTheme.errorColor;
+                      final icon = isInfo ? Icons.info_outline_rounded : Icons.error_outline_rounded;
+
                       return Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.errorContainer,
+                          color: bg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
+                          border: Border.all(color: fg.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.error_outline_rounded,
-                              color: AppTheme.errorColor,
-                            ),
+                            Icon(icon, color: fg),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 error,
-                                style: const TextStyle(
-                                  color: AppTheme.errorColor,
+                                style: TextStyle(
+                                  color: fg,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -331,9 +338,17 @@ class _LoginViewState extends State<LoginView> {
                       );
                     }),
 
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Get.toNamed<void>(AppRoutes.register),
+                        child: const Text('Create account'),
+                      ),
+                    ),
+
                     // Modernized Demo Accounts Section
                     if (showDemoAccounts) ...[
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 24),
                       Row(
                         children: [
                           const Expanded(child: Divider()),

@@ -193,6 +193,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.widgetWithText(ActionChip, 'Manager (Manager)'));
       await tester.tap(find.widgetWithText(ActionChip, 'Manager (Manager)'));
       await tester.pump();
 
