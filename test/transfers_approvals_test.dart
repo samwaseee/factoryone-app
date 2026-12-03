@@ -102,7 +102,7 @@ void main() {
 
     test('Permissions for all 7 roles for the three new functions and new pure functions', () {
       expect(Permissions.canRequestTransfers(AppRole.warehouse_officer), isTrue);
-      expect(Permissions.canRequestTransfers(AppRole.admin), isTrue);
+      expect(Permissions.canRequestTransfers(AppRole.admin), isFalse);
       expect(Permissions.canRequestTransfers(AppRole.manager), isFalse);
       expect(Permissions.canRequestTransfers(AppRole.sales_officer), isFalse);
       expect(Permissions.canRequestTransfers(AppRole.employee), isFalse);

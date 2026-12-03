@@ -43,6 +43,12 @@ class _OrderDetailViewState extends State<OrderDetailView> {
     return role != null && Permissions.canRecordPayments(role);
   }
 
+  bool _canCreateOrders() {
+    final authController = Get.find<AuthController>();
+    final role = authController.currentUser.value?.role;
+    return role != null && Permissions.canCreateOrders(role);
+  }
+
   void _confirmOrder() {
     showModalBottomSheet<void>(
       context: context,
@@ -437,7 +443,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (isDraft) ...[
+                      if (isDraft && _canCreateOrders()) ...[
                         FilledButton.icon(
                           onPressed: _confirmOrder,
                           icon: const Icon(Icons.check_rounded),
@@ -460,7 +466,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        if (canCancelConfirmed) ...[
+                        if (canCancelConfirmed && _canCreateOrders()) ...[
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                             onPressed: _cancelOrder,

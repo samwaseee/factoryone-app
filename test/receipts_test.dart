@@ -316,7 +316,7 @@ void main() {
     test('Role gating for record payments permission', () {
       expect(Permissions.canRecordPayments(AppRole.sales_officer), isTrue);
       expect(Permissions.canRecordPayments(AppRole.manager), isTrue);
-      expect(Permissions.canRecordPayments(AppRole.admin), isTrue);
+      expect(Permissions.canRecordPayments(AppRole.admin), isFalse);
       expect(Permissions.canRecordPayments(AppRole.warehouse_officer), isFalse);
       expect(Permissions.canRecordPayments(AppRole.employee), isFalse);
     });

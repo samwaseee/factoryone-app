@@ -617,9 +617,9 @@ void main() {
   });
 
   group('Role Gating Tests for Adjust Stock Action', () {
-    test('Permissions.canAdjustStock allows only warehouse_officer and admin', () {
+    test('Permissions.canAdjustStock allows only warehouse_officer', () {
       expect(Permissions.canAdjustStock(AppRole.warehouse_officer), isTrue);
-      expect(Permissions.canAdjustStock(AppRole.admin), isTrue);
+      expect(Permissions.canAdjustStock(AppRole.admin), isFalse);
       expect(Permissions.canAdjustStock(AppRole.manager), isFalse);
       expect(Permissions.canAdjustStock(AppRole.sales_officer), isFalse);
       expect(Permissions.canAdjustStock(AppRole.employee), isFalse);
@@ -651,7 +651,7 @@ void main() {
       expect(find.byKey(const Key('adjust_stock_action')), findsOneWidget);
     });
 
-    testWidgets('StockView displays "Adjust stock" action for admin', (tester) async {
+    testWidgets('StockView hides "Adjust stock" action for admin', (tester) async {
       final authController = AuthController();
       authController.currentUser.value = const User(
         id: '2',
@@ -671,8 +671,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Adjust stock'), findsOneWidget);
-      expect(find.byKey(const Key('adjust_stock_action')), findsOneWidget);
+      expect(find.text('Adjust stock'), findsNothing);
+      expect(find.byKey(const Key('adjust_stock_action')), findsNothing);
     });
 
     testWidgets('StockView hides "Adjust stock" action for manager', (tester) async {

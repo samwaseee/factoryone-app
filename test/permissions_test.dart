@@ -16,7 +16,7 @@ void main() {
 
     test('canReceiveStock permission', () {
       expect(Permissions.canReceiveStock(AppRole.warehouse_officer), isTrue);
-      expect(Permissions.canReceiveStock(AppRole.admin), isTrue);
+      expect(Permissions.canReceiveStock(AppRole.admin), isFalse);
       expect(Permissions.canReceiveStock(AppRole.manager), isFalse);
       expect(Permissions.canReceiveStock(AppRole.sales_officer), isFalse);
       expect(Permissions.canReceiveStock(AppRole.employee), isFalse);
@@ -27,7 +27,7 @@ void main() {
     test('canManageCustomers permission', () {
       expect(Permissions.canManageCustomers(AppRole.sales_officer), isTrue);
       expect(Permissions.canManageCustomers(AppRole.manager), isTrue);
-      expect(Permissions.canManageCustomers(AppRole.admin), isTrue);
+      expect(Permissions.canManageCustomers(AppRole.admin), isFalse);
       expect(Permissions.canManageCustomers(AppRole.warehouse_officer), isFalse);
       expect(Permissions.canManageCustomers(AppRole.employee), isFalse);
       expect(Permissions.canManageCustomers(AppRole.hr_officer), isFalse);
@@ -37,7 +37,7 @@ void main() {
     test('canCreateOrders permission', () {
       expect(Permissions.canCreateOrders(AppRole.sales_officer), isTrue);
       expect(Permissions.canCreateOrders(AppRole.manager), isTrue);
-      expect(Permissions.canCreateOrders(AppRole.admin), isTrue);
+      expect(Permissions.canCreateOrders(AppRole.admin), isFalse);
       expect(Permissions.canCreateOrders(AppRole.warehouse_officer), isFalse);
       expect(Permissions.canCreateOrders(AppRole.employee), isFalse);
       expect(Permissions.canCreateOrders(AppRole.hr_officer), isFalse);
@@ -47,7 +47,7 @@ void main() {
     test('canRecordPayments permission', () {
       expect(Permissions.canRecordPayments(AppRole.sales_officer), isTrue);
       expect(Permissions.canRecordPayments(AppRole.manager), isTrue);
-      expect(Permissions.canRecordPayments(AppRole.admin), isTrue);
+      expect(Permissions.canRecordPayments(AppRole.admin), isFalse);
       expect(Permissions.canRecordPayments(AppRole.warehouse_officer), isFalse);
       expect(Permissions.canRecordPayments(AppRole.employee), isFalse);
       expect(Permissions.canRecordPayments(AppRole.hr_officer), isFalse);
@@ -56,7 +56,7 @@ void main() {
 
     test('canAdjustStock permission', () {
       expect(Permissions.canAdjustStock(AppRole.warehouse_officer), isTrue);
-      expect(Permissions.canAdjustStock(AppRole.admin), isTrue);
+      expect(Permissions.canAdjustStock(AppRole.admin), isFalse);
       expect(Permissions.canAdjustStock(AppRole.manager), isFalse);
       expect(Permissions.canAdjustStock(AppRole.sales_officer), isFalse);
       expect(Permissions.canAdjustStock(AppRole.employee), isFalse);
