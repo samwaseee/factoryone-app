@@ -58,11 +58,11 @@ void main() {
       );
     });
 
-    test('admin gets all modules including transfers, approvals', () {
+    test('admin gets all modules including transfers, approvals, users, audit', () {
       final modules = roleModules[AppRole.admin]!.map((m) => m.key).toList();
       expect(
         modules,
-        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals']),
+        equals(['customers', 'orders', 'collections', 'stock', 'products', 'transfers', 'approvals', 'users', 'audit']),
       );
     });
 

@@ -109,6 +109,12 @@ class DashboardController extends GetxController {
       case 'leave':
         await Get.toNamed<void>(AppRoutes.leave);
         break;
+      case 'users':
+        await Get.toNamed<void>(AppRoutes.users);
+        break;
+      case 'audit':
+        await Get.toNamed<void>(AppRoutes.audit);
+        break;
       default:
         await Get.toNamed<void>(AppRoutes.comingSoon, arguments: module);
         break;

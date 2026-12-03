@@ -82,6 +82,20 @@ class ModuleItem {
       isBuilt: true,
       description: 'Submit, track, and manage your leave requests',
     ),
+    ModuleItem(
+      key: 'users',
+      title: 'Users',
+      icon: Icons.manage_accounts_rounded,
+      isBuilt: true,
+      description: 'Approve sign-up requests and manage user roles',
+    ),
+    ModuleItem(
+      key: 'audit',
+      title: 'Audit Log',
+      icon: Icons.fact_check_rounded,
+      isBuilt: true,
+      description: 'System activity and security audit trail',
+    ),
   ];
 
   static ModuleItem findByKey(String key) {
@@ -129,6 +143,8 @@ final Map<AppRole, List<ModuleItem>> roleModules = {
     ModuleItem.findByKey('products'),
     ModuleItem.findByKey('transfers'),
     ModuleItem.findByKey('approvals'),
+    ModuleItem.findByKey('users'),
+    ModuleItem.findByKey('audit'),
   ],
   AppRole.employee: [
     ModuleItem.findByKey('leave'),

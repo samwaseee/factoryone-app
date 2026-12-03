@@ -43,6 +43,14 @@ class Permissions {
     return role != AppRole.admin;
   }
 
+  static bool canManageUsers(AppRole role) {
+    return role == AppRole.admin;
+  }
+
+  static bool canViewAuditLog(AppRole role) {
+    return role == AppRole.admin;
+  }
+
   static bool canCancelTransfer(String? userId, int requestedBy, String status) {
     if (status.toLowerCase() != 'pending') return false;
     if (userId == null) return false;

@@ -6,9 +6,12 @@ import 'app_routes.dart';
 import 'core/constants/role_modules.dart';
 import 'features/approvals/bindings/approval_binding.dart';
 import 'features/approvals/views/approval_inbox_view.dart';
+import 'features/audit/bindings/audit_binding.dart';
+import 'features/audit/views/audit_log_view.dart';
 import 'features/auth/bindings/auth_binding.dart';
 import 'features/auth/bindings/splash_binding.dart';
 import 'features/auth/views/login_view.dart';
+import 'features/auth/views/register_view.dart';
 import 'features/auth/views/splash_view.dart';
 import 'features/availability/bindings/availability_binding.dart';
 import 'features/availability/views/availability_view.dart';
@@ -32,6 +35,8 @@ import 'features/stock/views/stock_movements_view.dart';
 import 'features/stock/views/stock_view.dart';
 import 'features/transfers/bindings/transfer_binding.dart';
 import 'features/transfers/views/transfer_list_view.dart';
+import 'features/users/bindings/user_binding.dart';
+import 'features/users/views/user_list_view.dart';
 
 abstract final class AppPages {
   static final pages = <GetPage<dynamic>>[
@@ -43,6 +48,11 @@ abstract final class AppPages {
     GetPage<void>(
       name: AppRoutes.login,
       page: () => const LoginView(),
+      binding: AuthBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.register,
+      page: () => const RegisterView(),
       binding: AuthBinding(),
     ),
     GetPage<void>(
@@ -60,6 +70,8 @@ abstract final class AppPages {
         ApprovalBinding(),
         NotificationBinding(),
         LeaveBinding(),
+        UserBinding(),
+        AuditBinding(),
       ],
     ),
     GetPage<void>(
@@ -116,6 +128,16 @@ abstract final class AppPages {
       name: AppRoutes.leave,
       page: () => const LeaveView(),
       binding: LeaveBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.users,
+      page: () => const UserListView(),
+      binding: UserBinding(),
+    ),
+    GetPage<void>(
+      name: AppRoutes.audit,
+      page: () => const AuditLogView(),
+      binding: AuditBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.comingSoon,
