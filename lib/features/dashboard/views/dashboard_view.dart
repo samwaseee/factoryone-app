@@ -14,6 +14,7 @@ import '../../orders/models/sales_order.dart';
 import '../../orders/views/create_order_view.dart';
 import '../../orders/views/order_detail_view.dart';
 import '../controllers/dashboard_controller.dart';
+import '../models/admin_overview.dart';
 
 class DashboardView extends GetView<DashboardController> {
   const DashboardView({
@@ -61,6 +62,74 @@ class DashboardView extends GetView<DashboardController> {
 
     if (confirmed == true) {
       await controller.authController.logout();
+    }
+  }
+
+  static String _formatRelativeTime(String isoString) {
+    if (isoString.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(isoString).toLocal();
+      final now = DateTime.now();
+      final diff = now.difference(dt);
+
+      if (diff.inSeconds < 60) {
+        return 'Just now';
+      } else if (diff.inMinutes < 60) {
+        final mins = diff.inMinutes;
+        return '$mins min ago';
+      } else if (diff.inHours < 24) {
+        final hrs = diff.inHours;
+        return '$hrs hr${hrs == 1 ? '' : 's'} ago';
+      } else if (diff.inDays == 1) {
+        return 'Yesterday';
+      } else if (diff.inDays < 7) {
+        return '${diff.inDays} days ago';
+      } else {
+        return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+      }
+    } catch (_) {
+      return isoString;
+    }
+  }
+
+  static String _resolveActorText(String action, String? actorName, String? actorEmployeeId) {
+    final act = action.toLowerCase();
+    if (act == 'auth.login_failed') {
+      return 'Unknown user';
+    }
+    if (act == 'user.register') {
+      return 'New applicant';
+    }
+    if (act == 'auth.login') {
+      if (actorName != null && actorName.trim().isNotEmpty) {
+        final empId = (actorEmployeeId != null && actorEmployeeId.trim().isNotEmpty) ? ' ($actorEmployeeId)' : '';
+        return '$actorName$empId';
+      }
+      return 'User';
+    }
+
+    if (actorName != null && actorName.trim().isNotEmpty) {
+      final empId = (actorEmployeeId != null && actorEmployeeId.trim().isNotEmpty) ? ' ($actorEmployeeId)' : '';
+      return '$actorName$empId';
+    }
+
+    return 'System';
+  }
+
+  static void _onRecentAuditTap(String action) {
+    final act = action.toLowerCase().trim();
+    if (act == 'user.register') {
+      Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'pending'});
+    } else if (act == 'user.reject') {
+      Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'rejected'});
+    } else if (act == 'user.disable') {
+      Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'disabled'});
+    } else if (act == 'user.approve' || act == 'user.update_role' || act == 'user.enable') {
+      Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'active'});
+    } else if (act == 'auth.login' || act == 'auth.login_failed') {
+      Get.toNamed<void>(AppRoutes.audit, arguments: {'action': action});
+    } else {
+      Get.toNamed<void>(AppRoutes.audit);
     }
   }
 
@@ -343,7 +412,15 @@ class DashboardView extends GetView<DashboardController> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Pending sign-ups', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              const Expanded(
+                                child: Text(
+                                  'Pending sign-ups',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
                               Chip(
                                 label: Text('$pendingCount'),
                                 backgroundColor: pendingCount > 0 ? const Color(0xFFD97706) : AppTheme.textSecondary,
@@ -378,7 +455,15 @@ class DashboardView extends GetView<DashboardController> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Failed logins (24h)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              const Expanded(
+                                child: Text(
+                                  'Failed logins',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
                               Chip(
                                 label: Text('$failedLogins24h'),
                                 backgroundColor: failedLogins24h > 0 ? AppTheme.errorColor : AppTheme.textSecondary,
@@ -388,8 +473,10 @@ class DashboardView extends GetView<DashboardController> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Tap to review security audit trail.',
+                            'Last 24 hours · tap to review',
                             style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -401,85 +488,11 @@ class DashboardView extends GetView<DashboardController> {
           ),
         const SizedBox(height: 20),
 
-        // b. "Users" Section
-        Text(
-          'Users',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            const spacing = 12.0;
-            final cardWidth = constraints.maxWidth < 360
-                ? constraints.maxWidth
-                : (constraints.maxWidth - spacing) / 2;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                SizedBox(
-                  width: cardWidth,
-                  child: AppCard(
-                    onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'active'}),
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Active users', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            Text('${overview.users.active}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.successColor)),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: overview.users.activeByRole.entries.map((e) {
-                            return Chip(
-                              label: Text('${e.key}: ${e.value}'),
-                              padding: EdgeInsets.zero,
-                              labelStyle: const TextStyle(fontSize: 10),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: cardWidth,
-                  child: AppCard(
-                    onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'disabled'}),
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Disabled accounts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            Text('${overview.users.disabled}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.errorColor)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        const Text('Tap to view disabled users', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+        // b. "Users" Section (One full-width Active Users card + 3 status cards)
+        _AdminUsersSection(users: overview.users),
         const SizedBox(height: 20),
 
-        // c. "Today" Section
+        // c. "Today" Section (2 columns of equal width x 3 rows)
         Text(
           'Today',
           style: theme.textTheme.titleMedium?.copyWith(
@@ -491,9 +504,7 @@ class DashboardView extends GetView<DashboardController> {
         LayoutBuilder(
           builder: (context, constraints) {
             const spacing = 12.0;
-            final cardWidth = constraints.maxWidth < 360
-                ? constraints.maxWidth
-                : (constraints.maxWidth - spacing) / 3;
+            final cardWidth = (constraints.maxWidth - spacing) / 2;
             final act = overview.activityToday;
 
             Widget buildTodayStat(String title, int val, IconData icon) {
@@ -526,7 +537,7 @@ class DashboardView extends GetView<DashboardController> {
               runSpacing: spacing,
               children: [
                 buildTodayStat('Logins', act.logins, Icons.login_rounded),
-                buildTodayStat('Failed logins', act.failedLogins, Icons.gpp_bad_rounded),
+                buildTodayStat('Failed today', act.failedLogins, Icons.gpp_bad_rounded),
                 buildTodayStat('Signups', act.signups, Icons.person_add_rounded),
                 buildTodayStat('Orders', act.ordersCreated, Icons.shopping_bag_rounded),
                 buildTodayStat('Payments', act.paymentsRecorded, Icons.payments_rounded),
@@ -538,63 +549,7 @@ class DashboardView extends GetView<DashboardController> {
         const SizedBox(height: 20),
 
         // d. "Recent activity" Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Recent activity',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            TextButton(
-              onPressed: () => Get.toNamed<void>(AppRoutes.audit),
-              child: const Text('View all'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (overview.recentAudit.isEmpty)
-          const Text('No recent activity records', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: overview.recentAudit.length > 8 ? 8 : overview.recentAudit.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final log = overview.recentAudit[index];
-              final auditLogModel = AuditLog(
-                id: log.id,
-                action: log.action,
-                entityType: log.entityType,
-                entityId: log.entityId,
-                createdAt: log.createdAt,
-                actorName: log.actorName,
-                actorEmployeeId: log.actorEmployeeId,
-              );
-
-              return AppCard(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.history_rounded, size: 16, color: AppTheme.textSecondary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(auditLogModel.formattedAction, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('${log.actorName ?? 'System'}${log.actorEmployeeId != null && log.actorEmployeeId!.isNotEmpty ? ' (${log.actorEmployeeId})' : ''}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+        _AdminRecentActivitySection(recentAudit: overview.recentAudit),
         const SizedBox(height: 20),
 
         // e. "Business snapshot (read-only)" Section
@@ -1127,6 +1082,372 @@ class DashboardView extends GetView<DashboardController> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AdminUsersSection extends StatefulWidget {
+  const _AdminUsersSection({required this.users});
+
+  final AdminUsersOverview users;
+
+  @override
+  State<_AdminUsersSection> createState() => _AdminUsersSectionState();
+}
+
+class _AdminUsersSectionState extends State<_AdminUsersSection> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final activeRoles = widget.users.activeByRole.entries
+        .where((e) => e.value > 0)
+        .toList();
+
+    final totalRoleCount = activeRoles.fold<int>(0, (sum, e) => sum + e.value);
+
+    final roleDescriptions = activeRoles
+        .map((e) => '${AppRole.fromBackend(e.key)?.displayName ?? e.key}: ${e.value}')
+        .join(', ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Users',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Full-width Active Users Card
+        AppCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              InkWell(
+                key: const Key('active_users_header_tap'),
+                onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'active'}),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Active users',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      Text(
+                        '${widget.users.active}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                          color: AppTheme.successColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Decorative Segmented Bar with Semantics
+              Semantics(
+                label: 'Role proportions: ${roleDescriptions.isNotEmpty ? roleDescriptions : 'No active users'}',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 6,
+                    child: totalRoleCount == 0
+                        ? Container(color: AppTheme.borderColor)
+                        : Row(
+                            children: activeRoles.map((e) {
+                              final roleObj = AppRole.fromBackend(e.key);
+                              final color = roleObj?.color ?? AppTheme.primaryAccent;
+                              return Expanded(
+                                flex: e.value,
+                                child: Container(color: color),
+                              );
+                            }).toList(),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // By role expander
+              if (activeRoles.isNotEmpty) ...[
+                InkWell(
+                  key: const Key('active_users_by_role_toggle'),
+                  onTap: () => setState(() => _isExpanded = !_isExpanded),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'By role',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                        AnimatedRotation(
+                          turns: _isExpanded ? 0.5 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          child: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 20,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeInOut,
+                  child: _isExpanded
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Wrap(
+                            spacing: 16,
+                            runSpacing: 8,
+                            children: activeRoles.map((e) {
+                              final roleObj = AppRole.fromBackend(e.key);
+                              final roleName = roleObj?.displayName ?? e.key;
+                              return SizedBox(
+                                width: 140,
+                                child: Text(
+                                  '$roleName · ${e.value}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Status Row (Pending, Disabled, Rejected)
+        Row(
+          children: [
+            _buildStatusChipCard(
+              label: 'Pending',
+              count: widget.users.pending,
+              activeColor: const Color(0xFFD97706),
+              activeBg: const Color(0xFFFFFBEB),
+              key: 'users_pending_chip',
+              onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'pending'}),
+            ),
+            const SizedBox(width: 8),
+            _buildStatusChipCard(
+              label: 'Disabled',
+              count: widget.users.disabled,
+              activeColor: AppTheme.errorColor,
+              activeBg: AppTheme.errorContainer,
+              key: 'users_disabled_chip',
+              onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'disabled'}),
+            ),
+            const SizedBox(width: 8),
+            _buildStatusChipCard(
+              label: 'Rejected',
+              count: widget.users.rejected,
+              activeColor: AppTheme.errorColor,
+              activeBg: AppTheme.errorContainer,
+              key: 'users_rejected_chip',
+              onTap: () => Get.toNamed<void>(AppRoutes.users, arguments: {'tab': 'rejected'}),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatusChipCard({
+    required String label,
+    required int count,
+    required Color activeColor,
+    required Color activeBg,
+    required String key,
+    required VoidCallback onTap,
+  }) {
+    final isPositive = count > 0;
+    final fg = isPositive ? activeColor : AppTheme.textSecondary;
+    final bg = isPositive ? activeBg : Colors.white;
+
+    return Expanded(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: AppCard(
+          key: Key(key),
+          onTap: onTap,
+          backgroundColor: bg,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: fg,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminRecentActivitySection extends StatefulWidget {
+  const _AdminRecentActivitySection({required this.recentAudit});
+
+  final List<AdminRecentAuditItem> recentAudit;
+
+  @override
+  State<_AdminRecentActivitySection> createState() => _AdminRecentActivitySectionState();
+}
+
+class _AdminRecentActivitySectionState extends State<_AdminRecentActivitySection> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final totalLogs = widget.recentAudit;
+    final shownLogs = _isExpanded ? totalLogs : totalLogs.take(5).toList();
+    final remainingCount = totalLogs.length - 5;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Recent activity',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+            TextButton(
+              onPressed: () => Get.toNamed<void>(AppRoutes.audit),
+              child: const Text('View all'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (totalLogs.isEmpty)
+          const Text('No recent activity records', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))
+        else ...[
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: shownLogs.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final log = shownLogs[index];
+                final auditLogModel = AuditLog(
+                  id: log.id,
+                  action: log.action,
+                  entityType: log.entityType,
+                  entityId: log.entityId,
+                  createdAt: log.createdAt,
+                  actorName: log.actorName,
+                  actorEmployeeId: log.actorEmployeeId,
+                );
+
+                final actorText = DashboardView._resolveActorText(log.action, log.actorName, log.actorEmployeeId);
+                final timeText = DashboardView._formatRelativeTime(log.createdAt);
+
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: AppCard(
+                    onTap: () => DashboardView._onRecentAuditTap(log.action),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.history_rounded, size: 16, color: AppTheme.textSecondary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(auditLogModel.formattedAction, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(actorText, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                            ],
+                          ),
+                        ),
+                        if (timeText.isNotEmpty) ...[
+                          Text(timeText, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                          const SizedBox(width: 4),
+                        ],
+                        const Icon(Icons.chevron_right_rounded, size: 18, color: AppTheme.textSecondary),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (totalLogs.length > 5) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                key: const Key('recent_activity_expand_toggle'),
+                onPressed: () => setState(() => _isExpanded = !_isExpanded),
+                icon: Icon(
+                  _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  _isExpanded ? 'Show less' : 'Show $remainingCount more',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ],
     );
   }
 }
