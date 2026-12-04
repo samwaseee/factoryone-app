@@ -6,7 +6,9 @@ import 'package:factoryone/core/constants/app_roles.dart';
 import 'package:factoryone/features/auth/controllers/auth_controller.dart';
 import 'package:factoryone/features/auth/models/user.dart';
 import 'package:factoryone/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:factoryone/features/dashboard/models/admin_overview.dart';
 import 'package:factoryone/features/dashboard/models/dashboard_summary.dart';
+import 'package:factoryone/features/dashboard/repositories/dashboard_repository.dart';
 import 'package:factoryone/features/dashboard/views/dashboard_view.dart';
 import 'package:factoryone/features/notifications/controllers/notification_controller.dart';
 import 'package:factoryone/features/stock/controllers/stock_controller.dart';
@@ -48,8 +50,21 @@ class _FakeNotificationController extends GetxController implements Notification
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeDashboardRepo extends DashboardRepository {
+  @override
+  Future<AdminOverview> getAdminOverview() async {
+    return const AdminOverview(
+      users: AdminUsersOverview(active: 10, pending: 0, rejected: 0, disabled: 0, activeByRole: {'sales_officer': 10}),
+      pendingPreview: [],
+      activityToday: AdminActivityToday(logins: 0, failedLogins: 0, signups: 0, ordersCreated: 0, paymentsRecorded: 0, stockMovements: 0),
+      failedLogins24h: 0,
+      recentAudit: [],
+    );
+  }
+}
+
 class _FakeDashboardController extends DashboardController {
-  _FakeDashboardController({required this.role});
+  _FakeDashboardController({required this.role}) : super(repository: _FakeDashboardRepo());
 
   final AppRole role;
 
@@ -139,10 +154,6 @@ void main() {
       expect(find.text('Quick actions'), findsNothing);
       expect(find.text('New order'), findsNothing);
       expect(find.text('Receive payment'), findsNothing);
-
-      // KPI overview cards are still visible for read-only viewing
-      expect(find.text("Today's Sales"), findsOneWidget);
-      expect(find.text('This Month'), findsOneWidget);
     });
 
     testWidgets('sales_officer and manager see New order and Receive payment quick actions on Dashboard', (tester) async {

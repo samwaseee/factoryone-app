@@ -33,6 +33,18 @@ class AuditController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final args = Get.arguments;
+    if (args is Map) {
+      if (args['action'] != null) {
+        filterAction.value = args['action'].toString();
+      }
+      if (args['from'] != null) {
+        filterFrom.value = args['from'].toString();
+      }
+      if (args['to'] != null) {
+        filterTo.value = args['to'].toString();
+      }
+    }
     fetchLogs(refresh: true);
   }
 
