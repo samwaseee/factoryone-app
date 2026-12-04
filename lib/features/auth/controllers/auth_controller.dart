@@ -43,8 +43,31 @@ class AuthController extends GetxController {
 
   final currentUser = Rxn<User>();
   final isLoading = false.obs;
-  final errorMessage = RxnString();
+  final registerIsLoading = false.obs;
+
+  final loginErrorMessage = RxnString();
   final authErrorCode = RxnString();
+  final registerErrorMessage = RxnString();
+
+  // Backward compatibility getters/setters for legacy code/tests
+  RxnString get errorMessage => loginErrorMessage;
+  set errorMessage(RxnString val) {
+    loginErrorMessage.value = val.value;
+  }
+
+  void clearLoginErrors() {
+    loginErrorMessage.value = null;
+    authErrorCode.value = null;
+  }
+
+  void clearRegisterErrors() {
+    registerErrorMessage.value = null;
+  }
+
+  void clearErrors() {
+    clearLoginErrors();
+    clearRegisterErrors();
+  }
 
   final serverStatus = ServerStatus.checking.obs;
 
@@ -85,7 +108,7 @@ class AuthController extends GetxController {
 
   Future<void> login(String email, String password) async {
     isLoading.value = true;
-    errorMessage.value = null;
+    loginErrorMessage.value = null;
     authErrorCode.value = null;
 
     try {
@@ -97,16 +120,16 @@ class AuthController extends GetxController {
       if (apiEx.statusCode == 403 && apiEx.code != null) {
         authErrorCode.value = apiEx.code;
         if (apiEx.code == 'ACCOUNT_PENDING') {
-          errorMessage.value = 'Your account is waiting for admin approval.';
+          loginErrorMessage.value = 'Your account is waiting for admin approval.';
         } else if (apiEx.code == 'ACCOUNT_REJECTED') {
-          errorMessage.value = 'Your sign-up request was not approved. Contact your administrator.';
+          loginErrorMessage.value = 'Your sign-up request was not approved. Contact your administrator.';
         } else if (apiEx.code == 'ACCOUNT_DISABLED') {
-          errorMessage.value = 'This account has been disabled. Contact your administrator.';
+          loginErrorMessage.value = 'This account has been disabled. Contact your administrator.';
         } else {
-          errorMessage.value = apiEx.message;
+          loginErrorMessage.value = apiEx.message;
         }
       } else {
-        errorMessage.value = apiEx.message;
+        loginErrorMessage.value = apiEx.message;
       }
     } finally {
       isLoading.value = false;
@@ -120,8 +143,8 @@ class AuthController extends GetxController {
     required String password,
     String? note,
   }) async {
-    isLoading.value = true;
-    errorMessage.value = null;
+    registerIsLoading.value = true;
+    registerErrorMessage.value = null;
     try {
       final message = await _repository.register(
         name: name,
@@ -133,10 +156,10 @@ class AuthController extends GetxController {
       return message;
     } catch (e) {
       final apiEx = ApiException.fromDioException(e);
-      errorMessage.value = apiEx.message;
+      registerErrorMessage.value = apiEx.message;
       return null;
     } finally {
-      isLoading.value = false;
+      registerIsLoading.value = false;
     }
   }
 

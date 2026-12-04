@@ -4,16 +4,21 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:factoryone/app_routes.dart';
 import 'package:factoryone/core/api/api_client.dart';
 import 'package:factoryone/core/constants/app_roles.dart';
 import 'package:factoryone/features/auth/controllers/auth_controller.dart';
 import 'package:factoryone/features/auth/repositories/auth_repository.dart';
+import 'package:factoryone/features/auth/repositories/health_repository.dart';
+import 'package:factoryone/features/auth/views/login_view.dart';
 import 'package:factoryone/features/auth/views/register_view.dart';
 import 'package:factoryone/features/users/controllers/user_list_controller.dart';
 import 'package:factoryone/features/users/repositories/user_repository.dart';
 import 'package:factoryone/features/users/views/user_list_view.dart';
 import 'package:factoryone/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:factoryone/features/dashboard/models/admin_overview.dart';
 import 'package:factoryone/features/dashboard/models/dashboard_summary.dart';
+import 'package:factoryone/features/dashboard/repositories/dashboard_repository.dart';
 import 'package:factoryone/features/dashboard/views/dashboard_view.dart';
 import 'package:factoryone/features/notifications/controllers/notification_controller.dart';
 import 'package:factoryone/features/auth/models/user.dart';
@@ -94,6 +99,11 @@ class _FakeUsersAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _FakeHealthRepo extends HealthRepository {
+  @override
+  Future<bool> checkHealth() async => true;
+}
+
 class _FakeAdminAuthController extends GetxController implements AuthController {
   _FakeAdminAuthController([this.role = AppRole.admin]);
   final AppRole role;
@@ -127,8 +137,21 @@ class _FakeNotificationController extends GetxController implements Notification
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeDashboardRepo extends DashboardRepository {
+  @override
+  Future<AdminOverview> getAdminOverview() async {
+    return const AdminOverview(
+      users: AdminUsersOverview(active: 10, pending: 0, rejected: 0, disabled: 0, activeByRole: {}),
+      pendingPreview: [],
+      activityToday: AdminActivityToday(logins: 0, failedLogins: 0, signups: 0, ordersCreated: 0, paymentsRecorded: 0, stockMovements: 0),
+      failedLogins24h: 0,
+      recentAudit: [],
+    );
+  }
+}
+
 class _FakeDashboardController extends DashboardController {
-  _FakeDashboardController({required this.role});
+  _FakeDashboardController({required this.role}) : super(repository: _FakeDashboardRepo());
   final AppRole role;
 
   @override
@@ -209,7 +232,7 @@ void main() {
     });
 
     testWidgets('RegisterView validation prevents weak passwords or invalid emails', (tester) async {
-      Get.put<AuthController>(AuthController());
+      Get.put<AuthController>(AuthController(healthRepository: _FakeHealthRepo()));
 
       await tester.pumpWidget(
         const GetMaterialApp(home: RegisterView()),
@@ -245,7 +268,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Users'), findsOneWidget);
+      expect(find.text('Users').first, findsOneWidget);
       expect(find.text('Audit Log'), findsOneWidget);
 
       Get.reset();
@@ -284,6 +307,43 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Pending User'), findsOneWidget);
       expect(find.text('ID: EMP-0010'), findsOneWidget);
+    });
+
+    testWidgets('fail login -> Create account (no stale banner) -> Back to Login -> no stale banner', (tester) async {
+      final authRepo = AuthRepository();
+      final healthRepo = _FakeHealthRepo();
+      final controller = AuthController(repository: authRepo, healthRepository: healthRepo);
+      Get.put<AuthController>(controller);
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          initialRoute: AppRoutes.login,
+          getPages: [
+            GetPage(name: AppRoutes.login, page: () => const LoginView()),
+            GetPage(name: AppRoutes.register, page: () => const RegisterView()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.loginErrorMessage.value = 'Invalid credentials';
+      await tester.pump();
+      expect(find.text('Invalid credentials'), findsOneWidget);
+
+      // Tap Create account
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+
+      // Register view should have no stale error banner from login
+      expect(find.text('Invalid credentials'), findsNothing);
+      expect(find.text('Request an Account'), findsOneWidget);
+
+      // Go back to login
+      Get.offAllNamed<void>(AppRoutes.login);
+      await tester.pumpAndSettle();
+
+      // Login screen has no stale banner
+      expect(find.text('Invalid credentials'), findsNothing);
     });
   });
 }
