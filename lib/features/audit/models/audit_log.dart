@@ -20,9 +20,28 @@ class AuditLog {
   final String? actorEmployeeId;
 
   String get formattedAction {
-    final raw = action.replaceAll('_', ' ').toLowerCase();
-    if (raw.isEmpty) return action;
-    return raw[0].toUpperCase() + raw.substring(1);
+    switch (action) {
+      case 'user.register':
+        return 'Sign-up requested';
+      case 'user.approve':
+        return 'User approved';
+      case 'user.reject':
+        return 'User rejected';
+      case 'user.update_role':
+        return 'Role changed';
+      case 'user.disable':
+        return 'User disabled';
+      case 'user.enable':
+        return 'User enabled';
+      case 'auth.login':
+        return 'Login';
+      case 'auth.login_failed':
+        return 'Login failed';
+      default:
+        final cleaned = action.replaceAll('.', ' ').replaceAll('_', ' ').toLowerCase();
+        if (cleaned.isEmpty) return action;
+        return cleaned[0].toUpperCase() + cleaned.substring(1);
+    }
   }
 
   String get metadataSummary {

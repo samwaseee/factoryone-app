@@ -30,7 +30,16 @@ class _RegisterViewState extends State<RegisterView> {
   final AuthController _authController = Get.find<AuthController>();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _authController.clearRegisterErrors();
+    });
+  }
+
+  @override
   void dispose() {
+    _authController.clearRegisterErrors();
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -156,7 +165,7 @@ class _RegisterViewState extends State<RegisterView> {
 
           // Error Message Banner
           Obx(() {
-            final error = _authController.errorMessage.value;
+            final error = _authController.registerErrorMessage.value;
             if (error == null || error.isEmpty) {
               return const SizedBox.shrink();
             }
@@ -319,7 +328,7 @@ class _RegisterViewState extends State<RegisterView> {
 
           // Submit Button
           Obx(() {
-            final loading = _authController.isLoading.value;
+            final loading = _authController.registerIsLoading.value;
             return FilledButton(
               onPressed: loading ? null : _submit,
               child: loading

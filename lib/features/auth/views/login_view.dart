@@ -36,11 +36,15 @@ class _LoginViewState extends State<LoginView> {
   @override
   void initState() {
     super.initState();
-    _authController.wakeServer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _authController.clearLoginErrors();
+      _authController.wakeServer();
+    });
   }
 
   @override
   void dispose() {
+    _authController.clearLoginErrors();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -64,8 +68,7 @@ class _LoginViewState extends State<LoginView> {
       _emailController.text = account.email;
       _passwordController.text = passwordToFill;
     });
-    _authController.errorMessage.value = null;
-    _authController.authErrorCode.value = null;
+    _authController.clearLoginErrors();
   }
 
   @override
@@ -230,7 +233,7 @@ class _LoginViewState extends State<LoginView> {
 
                     // Error Message / Calm Info Banner for 403 Codes
                     Obx(() {
-                      final error = _authController.errorMessage.value;
+                      final error = _authController.loginErrorMessage.value;
                       final code = _authController.authErrorCode.value;
                       if (error == null || error.isEmpty) {
                         return const SizedBox.shrink();

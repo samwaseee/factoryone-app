@@ -28,6 +28,15 @@ class UserListController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final args = Get.arguments;
+    if (args is Map) {
+      if (args['tab'] != null) {
+        final tab = args['tab'].toString();
+        if (['pending', 'active', 'disabled', 'rejected'].contains(tab)) {
+          selectedTab.value = tab;
+        }
+      }
+    }
     fetchUsers(refresh: true);
   }
 

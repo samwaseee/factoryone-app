@@ -8,28 +8,42 @@ import '../../approvals/repositories/approval_repository.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/models/user.dart';
 import '../../notifications/controllers/notification_controller.dart';
+import '../models/admin_overview.dart';
 import '../models/dashboard_summary.dart';
 import '../repositories/dashboard_repository.dart';
 
 class DashboardController extends GetxController {
+  DashboardController({DashboardRepository? repository, ApprovalRepository? approvalRepository})
+      : _dashboardRepository = repository ?? DashboardRepository(),
+        _approvalRepository = approvalRepository ?? ApprovalRepository();
+
   final AuthController authController = Get.find<AuthController>();
   late final NotificationController notificationController = Get.isRegistered<NotificationController>()
       ? Get.find<NotificationController>()
       : Get.put(NotificationController());
-  final ApprovalRepository _approvalRepository = ApprovalRepository();
-  final DashboardRepository _dashboardRepository = DashboardRepository();
+  final ApprovalRepository _approvalRepository;
+  final DashboardRepository _dashboardRepository;
 
   final pendingApprovalsCount = 0.obs;
   final summary = Rxn<DashboardSummary>();
   final isLoadingSummary = false.obs;
   final summaryError = RxnString();
 
+  final adminOverview = Rxn<AdminOverview>();
+  final isLoadingAdminOverview = false.obs;
+  final adminOverviewError = RxnString();
+
   @override
   void onInit() {
     super.onInit();
     notificationController.fetchUnreadCount();
     _fetchPendingApprovalsCount();
-    fetchDashboardSummary();
+    if (currentRole == AppRole.admin) {
+      fetchAdminOverview();
+      fetchDashboardSummary().catchError((_) {}); // Business snapshot - hide failure silently
+    } else {
+      fetchDashboardSummary();
+    }
   }
 
   Future<void> _fetchPendingApprovalsCount() async {
@@ -57,10 +71,31 @@ class DashboardController extends GetxController {
     }
   }
 
+  Future<void> fetchAdminOverview() async {
+    isLoadingAdminOverview.value = true;
+    adminOverviewError.value = null;
+    try {
+      final data = await _dashboardRepository.getAdminOverview();
+      adminOverview.value = data;
+    } catch (e) {
+      final apiEx = ApiException.fromDioException(e);
+      adminOverviewError.value = apiEx.message;
+    } finally {
+      isLoadingAdminOverview.value = false;
+    }
+  }
+
   Future<void> refreshDashboard() async {
     await notificationController.refreshList();
     await _fetchPendingApprovalsCount();
-    await fetchDashboardSummary();
+    if (currentRole == AppRole.admin) {
+      await fetchAdminOverview();
+      try {
+        await fetchDashboardSummary();
+      } catch (_) {}
+    } else {
+      await fetchDashboardSummary();
+    }
   }
 
   User? get currentUser => authController.currentUser.value;
@@ -119,7 +154,14 @@ class DashboardController extends GetxController {
         await Get.toNamed<void>(AppRoutes.comingSoon, arguments: module);
         break;
     }
-    await fetchDashboardSummary();
+    if (currentRole == AppRole.admin) {
+      await fetchAdminOverview();
+      try {
+        await fetchDashboardSummary();
+      } catch (_) {}
+    } else {
+      await fetchDashboardSummary();
+    }
     await _fetchPendingApprovalsCount();
     await notificationController.fetchUnreadCount();
   }
@@ -127,6 +169,10 @@ class DashboardController extends GetxController {
   Future<void> openNotifications() async {
     await Get.toNamed<void>(AppRoutes.notifications);
     notificationController.fetchUnreadCount();
-    await fetchDashboardSummary();
+    if (currentRole == AppRole.admin) {
+      await fetchAdminOverview();
+    } else {
+      await fetchDashboardSummary();
+    }
   }
 }

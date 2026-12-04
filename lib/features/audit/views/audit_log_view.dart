@@ -202,12 +202,26 @@ class _AuditFilterSheet extends StatefulWidget {
 class _AuditFilterSheetState extends State<_AuditFilterSheet> {
   DateTime? _fromDate;
   DateTime? _toDate;
-  final _actionController = TextEditingController();
+  String? _selectedAction;
+
+  static const List<Map<String, String>> knownActions = [
+    {'key': 'user.register', 'label': 'Sign-up requested'},
+    {'key': 'user.approve', 'label': 'User approved'},
+    {'key': 'user.reject', 'label': 'User rejected'},
+    {'key': 'user.update_role', 'label': 'Role changed'},
+    {'key': 'user.disable', 'label': 'User disabled'},
+    {'key': 'user.enable', 'label': 'User enabled'},
+    {'key': 'auth.login', 'label': 'Login'},
+    {'key': 'auth.login_failed', 'label': 'Login failed'},
+  ];
 
   @override
   void initState() {
     super.initState();
-    _actionController.text = widget.controller.filterAction.value ?? '';
+    _selectedAction = widget.controller.filterAction.value;
+    if (_selectedAction != null && _selectedAction!.isEmpty) {
+      _selectedAction = null;
+    }
     if (widget.controller.filterFrom.value != null &&
         widget.controller.filterFrom.value!.isNotEmpty) {
       _fromDate = DateTime.tryParse(widget.controller.filterFrom.value!);
@@ -216,12 +230,6 @@ class _AuditFilterSheetState extends State<_AuditFilterSheet> {
         widget.controller.filterTo.value!.isNotEmpty) {
       _toDate = DateTime.tryParse(widget.controller.filterTo.value!);
     }
-  }
-
-  @override
-  void dispose() {
-    _actionController.dispose();
-    super.dispose();
   }
 
   void _applyQuickRange(String range) {
@@ -290,12 +298,25 @@ class _AuditFilterSheetState extends State<_AuditFilterSheet> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _actionController,
+            DropdownButtonFormField<String?>(
+              value: _selectedAction,
               decoration: const InputDecoration(
-                labelText: 'Filter by Action (e.g. USER_APPROVED, LOGIN_FAILED)',
+                labelText: 'Filter by Action',
                 prefixIcon: Icon(Icons.bolt_rounded),
               ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('All actions'),
+                ),
+                ...knownActions.map((act) {
+                  return DropdownMenuItem<String?>(
+                    value: act['key'],
+                    child: Text(act['label']!),
+                  );
+                }),
+              ],
+              onChanged: (val) => setState(() => _selectedAction = val),
             ),
             const SizedBox(height: 16),
 
@@ -393,11 +414,10 @@ class _AuditFilterSheetState extends State<_AuditFilterSheet> {
                 Expanded(
                   child: FilledButton(
                     onPressed: () {
-                      final act = _actionController.text.trim();
                       final fromStr = _fromDate != null ? AuditLogView._formatDateOnly(_fromDate!) : null;
                       final toStr = _toDate != null ? AuditLogView._formatDateOnly(_toDate!) : null;
                       widget.controller.setFilters(
-                        action: act.isNotEmpty ? act : null,
+                        action: _selectedAction,
                         from: fromStr,
                         to: toStr,
                       );
