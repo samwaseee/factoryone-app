@@ -5,6 +5,22 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/utils/payment_request.dart';
 import '../../../core/utils/server_wakeup.dart';
+import '../../adjustments/controllers/adjustment_controller.dart';
+import '../../approvals/controllers/approval_list_controller.dart';
+import '../../audit/controllers/audit_controller.dart';
+import '../../availability/controllers/availability_controller.dart';
+import '../../collections/controllers/collections_controller.dart';
+import '../../collections/controllers/receive_payment_controller.dart';
+import '../../customers/controllers/customer_detail_controller.dart';
+import '../../customers/controllers/customer_list_controller.dart';
+import '../../leave/controllers/leave_controller.dart';
+import '../../orders/controllers/create_order_controller.dart';
+import '../../orders/controllers/order_detail_controller.dart';
+import '../../orders/controllers/order_list_controller.dart';
+import '../../products/controllers/product_list_controller.dart';
+import '../../stock/controllers/stock_controller.dart';
+import '../../transfers/controllers/transfer_list_controller.dart';
+import '../../users/controllers/user_list_controller.dart';
 import '../models/user.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/health_repository.dart';
@@ -69,6 +85,33 @@ class AuthController extends GetxController {
     clearRegisterErrors();
   }
 
+  void clearUserSessionData() {
+    PendingPaymentRequestStore.instance.clearAll();
+
+    _deleteRegistered<CustomerListController>();
+    _deleteRegistered<CustomerDetailController>();
+    _deleteRegistered<OrderListController>();
+    _deleteRegistered<OrderDetailController>();
+    _deleteRegistered<CreateOrderController>();
+    _deleteRegistered<CollectionsController>();
+    _deleteRegistered<ReceivePaymentController>();
+    _deleteRegistered<ProductListController>();
+    _deleteRegistered<StockController>();
+    _deleteRegistered<TransferListController>();
+    _deleteRegistered<UserListController>();
+    _deleteRegistered<AuditController>();
+    _deleteRegistered<ApprovalListController>();
+    _deleteRegistered<LeaveController>();
+    _deleteRegistered<AvailabilityController>();
+    _deleteRegistered<AdjustmentController>();
+  }
+
+  void _deleteRegistered<S>({String? tag}) {
+    if (Get.isRegistered<S>(tag: tag)) {
+      Get.delete<S>(tag: tag, force: true);
+    }
+  }
+
   final serverStatus = ServerStatus.checking.obs;
 
   Future<void> wakeServer({
@@ -113,6 +156,7 @@ class AuthController extends GetxController {
 
     try {
       final user = await _repository.login(email.trim(), password);
+      clearUserSessionData();
       currentUser.value = user;
       Get.offAllNamed<void>(AppRoutes.dashboard);
     } catch (e) {
@@ -168,8 +212,6 @@ class AuthController extends GetxController {
     try {
       await _repository.logout();
     } finally {
-      PendingPaymentRequestStore.instance.clearAll();
-      currentUser.value = null;
       isLoading.value = false;
       Get.offAllNamed<void>(AppRoutes.login);
     }

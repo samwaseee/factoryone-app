@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/permissions.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/customer_list_controller.dart';
@@ -60,31 +61,58 @@ class _CustomerListViewState extends State<CustomerListView> {
               onChanged: controller.onSearch,
             ),
           ),
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Obx(() {
               final hasDues = controller.hasDuesOnly.value;
               final sort = controller.sortBy.value;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              return Row(
                 children: [
                   FilterChip(
                     key: const Key('customers-has-dues-filter'),
                     label: const Text('Has dues'),
                     selected: hasDues,
+                    showCheckmark: false,
+                    selectedColor: AppTheme.primaryColor,
+                    labelStyle: TextStyle(
+                      color: hasDues ? Colors.white : AppTheme.textPrimary,
+                      fontWeight: hasDues ? FontWeight.bold : FontWeight.w500,
+                    ),
                     onSelected: controller.setHasDues,
                   ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Sort:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   ChoiceChip(
                     label: const Text('Name'),
                     selected: sort == 'name',
+                    showCheckmark: false,
+                    selectedColor: AppTheme.primaryColor,
+                    labelStyle: TextStyle(
+                      color: sort == 'name' ? Colors.white : AppTheme.textPrimary,
+                      fontWeight: sort == 'name' ? FontWeight.bold : FontWeight.w500,
+                    ),
                     onSelected: (_) => controller.setSort('name'),
                   ),
+                  const SizedBox(width: 8),
                   ChoiceChip(
                     key: const Key('customers-sort-dues'),
                     label: const Text('Highest due'),
                     selected: sort == 'dues',
+                    showCheckmark: false,
+                    selectedColor: AppTheme.primaryColor,
+                    labelStyle: TextStyle(
+                      color: sort == 'dues' ? Colors.white : AppTheme.textPrimary,
+                      fontWeight: sort == 'dues' ? FontWeight.bold : FontWeight.w500,
+                    ),
                     onSelected: (_) => controller.setSort('dues'),
                   ),
                 ],

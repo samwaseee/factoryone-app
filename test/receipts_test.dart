@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide Response;
 
+import 'package:factoryone/core/api/api_client.dart';
 import 'package:factoryone/core/constants/app_roles.dart';
 import 'package:factoryone/core/constants/permissions.dart';
 import 'package:factoryone/features/collections/controllers/receive_payment_controller.dart';
@@ -290,6 +291,26 @@ void main() {
       final preview = previewAllocation(openOrdersResult.items, Decimal.parse('142500.00'));
       expect(preview.items[0].applied, Decimal.parse('95000.00'));
       expect(preview.items[1].applied, Decimal.parse('47500.00'));
+    });
+
+    test('CollectionRepository.getPayments shifts Dhaka dates by +06:00 to UTC API dates', () async {
+      final adapter = FakeCollectionHttpClientAdapter();
+      adapter.responseData = {
+        'items': [],
+        'page': 1,
+        'limit': 20,
+        'total': 0,
+      };
+      final dio = Dio()..httpClientAdapter = adapter;
+      final apiClient = ApiClient(customDio: dio, readToken: () async => null);
+      final repo = CollectionRepository(apiClient: apiClient);
+
+      await repo.getPayments(from: '2026-03-01', to: '2026-03-01');
+
+      // Dhaka midnight on 2026-03-01 is 2026-02-28T18:00Z, and the end of the
+      // Dhaka day is 2026-03-01T17:59Z, so the API gets these UTC dates.
+      expect(adapter.capturedOptions?.queryParameters['from'], '2026-02-28');
+      expect(adapter.capturedOptions?.queryParameters['to'], '2026-03-01');
     });
 
     test('buildReceiptPayload omits blank reference and note, keeps amount as String', () {

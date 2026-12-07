@@ -38,6 +38,8 @@ class _LoginViewState extends State<LoginView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _authController.clearLoginErrors();
+      _authController.clearUserSessionData();
+      _authController.currentUser.value = null;
       _authController.wakeServer();
     });
   }

@@ -10,6 +10,7 @@ import '../../../core/constants/role_modules.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../audit/models/audit_log.dart';
+import '../../notifications/controllers/notification_controller.dart';
 import '../../orders/models/sales_order.dart';
 import '../../orders/views/create_order_view.dart';
 import '../../orders/views/order_detail_view.dart';
@@ -138,10 +139,15 @@ class DashboardView extends GetView<DashboardController> {
     final theme = Theme.of(context);
 
     return Obx(() {
+      if (!Get.isRegistered<DashboardController>()) {
+        return const SizedBox.shrink();
+      }
       final user = controller.currentUser;
       final role = controller.currentRole;
       final modules = controller.accessibleModules;
-      final unreadCount = controller.notificationController.unreadCount.value;
+      final unreadCount = Get.isRegistered<NotificationController>()
+          ? Get.find<NotificationController>().unreadCount.value
+          : 0;
       final isAdmin = role == AppRole.admin;
 
       return Scaffold(

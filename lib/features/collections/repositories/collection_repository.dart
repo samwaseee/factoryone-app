@@ -10,6 +10,49 @@ import '../models/open_order.dart';
 import '../models/receipt.dart';
 import '../models/receipt_payload.dart';
 
+/// The payments API filters `received_at` (stored in UTC) by calendar date,
+/// while the app works in the business time zone, Asia/Dhaka (UTC+06:00).
+/// UI dates must therefore be shifted by the +06:00 offset before being sent.
+const Duration kDhakaUtcOffset = Duration(hours: 6);
+
+String _apiDateOnly(DateTime utc) =>
+    '${utc.year.toString().padLeft(4, '0')}-'
+    '${utc.month.toString().padLeft(2, '0')}-'
+    '${utc.day.toString().padLeft(2, '0')}';
+
+DateTime? _parseDateOnly(String value) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value.trim());
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final parsed = DateTime.utc(year, month, day);
+  if (parsed.year != year || parsed.month != month || parsed.day != day) {
+    return null;
+  }
+  return parsed;
+}
+
+/// Converts a UI date (`YYYY-MM-DD`, Asia/Dhaka) into the UTC date the API
+/// needs for the start of that day.
+String? formatFromQueryDate(String? from) {
+  if (from == null || from.trim().isEmpty) return null;
+  final date = _parseDateOnly(from);
+  if (date == null) return from.trim();
+  return _apiDateOnly(date.subtract(kDhakaUtcOffset));
+}
+
+/// Converts a UI date (`YYYY-MM-DD`, Asia/Dhaka) into the UTC date the API
+/// needs for the end of that day.
+String? formatToQueryDate(String? to) {
+  if (to == null || to.trim().isEmpty) return null;
+  final date = _parseDateOnly(to);
+  if (date == null) return to.trim();
+  final endOfDay =
+      date.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
+  return _apiDateOnly(endOfDay.subtract(kDhakaUtcOffset));
+}
+
 class CollectionRepository {
   CollectionRepository({
     ApiClient? apiClient,
@@ -35,8 +78,12 @@ class CollectionRepository {
       };
       if (customerId != null) query['customer_id'] = customerId;
       if (orderId != null) query['order_id'] = orderId;
-      if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
-      if (to != null && to.trim().isNotEmpty) query['to'] = to.trim();
+
+      final formattedFrom = formatFromQueryDate(from);
+      if (formattedFrom != null) query['from'] = formattedFrom;
+
+      final formattedTo = formatToQueryDate(to);
+      if (formattedTo != null) query['to'] = formattedTo;
 
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/payments',

@@ -109,8 +109,8 @@ void main() {
 
       expect(controller.filterFrom.value, todayStr);
       expect(controller.filterTo.value, todayStr);
-      expect(adapter.lastQuery?['from'], todayStr);
-      expect(adapter.lastQuery?['to'], todayStr);
+      expect(adapter.lastQuery?['from'], formatFromQueryDate(todayStr));
+      expect(adapter.lastQuery?['to'], formatToQueryDate(todayStr));
     });
 
     testWidgets('Collections filter customer picker shows customer name and sets customer_id', (tester) async {
