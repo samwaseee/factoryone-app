@@ -4,22 +4,6 @@
 
 ---
 
-## 📸 Screenshots & Application Preview
-
-|                         Login & Authentication                          |                             Role-Based Dashboard                             |                                Sales Orders & Ledger                                 |
-|:-----------------------------------------------------------------------:|:----------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|
-| ![Login Screen Placeholder](assets/Images/Login%20Signup%20Screen.webp) | ![Dashboard Placeholder](assets/Images/Role-Based%20Dashboard%20Screen.webp) | ![Sales Orders Placeholder](assets/Images/Sales%20Orders%20&%20Ledger%20Screen.webp) |
-|                      Stock Balances & Availability                      |                             Customer Management                              |                                Collections & Receipts                                |
-|   ![Stock Balances Placeholder](docs/screenshots/stock_balances.png)    |      ![Customer Management Placeholder](docs/screenshots/customers.png)      |             ![Collections Placeholder](docs/screenshots/collections.png)             |
-
-| Inventory Transfers | Approvals Inbox | Audit & User Management |
-| :---: | :---: | :---: |
-| ![Stock Transfers Placeholder](docs/screenshots/transfers.png) | ![Approvals Inbox Placeholder](docs/screenshots/approvals.png) | ![Audit Log Placeholder](docs/screenshots/audit_log.png) |
-
-*(Note: Place your actual application screenshot PNGs inside the `docs/screenshots/` directory).*
-
----
-
 ## 🌟 Key Features & Capabilities
 
 ### 🔐 1. Authentication & Role-Based Access Control (RBAC)
@@ -27,6 +11,10 @@
 - **Automatic 401 Session Handling**: Instant token cleanup and automatic redirect to login upon session expiration or token invalidation.
 - **Server Cold-Start Handling (`server_wakeup.dart`)**: Background ping/health-check mechanism with status indicators during backend spin-up (e.g., Render free tier).
 - **Demo Account Shortcuts**: Local quick-login options controlled securely via `demo.env.json` (`DEMO_PASSWORD`).
+
+![Login & Authentication Screen](./assets/Images/login_signup_screen.webp)
+
+---
 
 ### 📊 2. Executive & Role-Specific Dashboards
 - **Tailored Dashboards**: Displays modules and KPI cards customized specifically for the logged-in user's role.
@@ -36,11 +24,19 @@
   - Low Stock Alerts & Inventory Threshold Warnings.
   - Sales & Collection Summaries with date range filtering.
 
+![Role-Based Dashboard Screen](assets/Images/dashboard_screen.png)
+
+---
+
 ### 👥 3. Customer & Credit Management
 - **Customer Directory**: Track total outstanding balance, available credit limit, and status.
 - **Dues Breakdown**: Clear distinction between an individual sales officer's collectable dues vs. company-wide total dues.
 - **Customer Ledger**: View complete financial transaction history per customer.
 - **Quick Order Creation**: One-tap shortcut to launch sales order creation pre-filled with customer details.
+
+![Customer Management Screen Placeholder](./assets/Images/customer_management_screen.webp)
+
+---
 
 ### 🛒 4. Sales Orders & Order Fulfillment
 - **Multi-Item Order Creation**: Select products with live warehouse availability checks.
@@ -48,11 +44,19 @@
 - **Order Lifecycle**: `Draft` ➔ `Confirmed` ➔ `Cancelled`.
 - **Instant Payment Processing**: Confirm orders with optional immediate payment recording.
 
+![Sales Orders & Ledger Screen](./assets/Images/sales_orders_screen.webp)
+
+---
+
 ### 💰 5. Collections & Payment Ledger
 - **Single & Multi-Order Payments**: Collect payments for specific orders or process batch payments across multiple open orders.
 - **Payment Safety & Idempotency**: Built-in retry safety with unique `request_id` generation to prevent duplicate payment submissions.
 - **Sheet Locking**: Non-closable bottom sheets during submission to safeguard financial transactions.
 - **Payment Methods**: Support for Cash, Cheque, Bank Transfer, and bKash, with transaction reference logging.
+
+![Collections & Receipts Screen Placeholder](./assets/Images/collections_screen.webp)
+
+---
 
 ### 📦 6. Stock Balances & Real-Time Availability
 - **Multi-Warehouse Support**: View stock inventory across multiple warehouses.
@@ -60,23 +64,41 @@
 - **Stock Movement History**: Detailed logs for `IN`, `OUT`, `ADJUSTMENT`, and `TRANSFER` operations.
 - **Stock Receiving & Adjustments**: Receive fresh stock into warehouses or adjust stock quantities with mandatory reason codes and shortage alerts.
 
+![Stock Balances & Availability Screen Placeholder](./assets/Images/stock_balances_screen.webp)
+
+---
+
 ### 🚚 7. Inter-Warehouse Stock Transfers
 - **Transfer Requests**: Request inventory movements between source and destination warehouses.
 - **Multi-State Workflow**: `Pending` ➔ `Approved` / `Rejected` ➔ `In-Transit` ➔ `Received` / `Cancelled`.
 - **Permission-Gated Approvals**: Managers and admins can approve or reject transfer requests directly.
 
+![Inventory Transfers Screen Placeholder](./assets/Images/inventory_transfers_screen.webp)
+
+---
+
 ### ✅ 8. Operational Approvals Inbox
 - **Centralized Approval Hub**: Review pending requests for stock transfers, leave applications, and credit limit adjustments.
 - **Actionable Decision Sheets**: Approve or reject with custom supervisor notes and remarks.
+
+![Approvals Inbox Screen Placeholder](./assets/Images/approvals_inbox_screen.webp)
+
+---
 
 ### 📅 9. Leave Management
 - **Employee Leave Requests**: Apply for Annual, Sick, Casual, or Unpaid leave with date selection and reason details.
 - **Status Tracking**: Track approval progress (`Pending`, `Approved`, `Rejected`).
 
+![Leave Management Screen Placeholder](./assets/Images/leave_management_screen.webp)
+
+---
+
 ### 🛡️ 10. User Management & Admin Tools (Admin Only)
 - **Pending Registration Approvals**: Review and approve newly registered user accounts.
 - **Role Assignment & Status Control**: Change user roles dynamically or activate/deactivate user access.
 - **System Audit Trail**: Complete security log tracking user operations, API endpoints, IP addresses, timestamps, and request/response diffs.
+
+![User Management & Audit Log Screen Placeholder](./assets/Images/audit_log_screen.webp)
 
 ---
 
